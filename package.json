@@ -1,0 +1,14 @@
+{
+  "name": "historia-em-grafos",
+  "version": "0.5.0",
+  "description": "Acervo histórico navegável por relações — servidor simulado da Etapa 05",
+  "private": true,
+  "scripts": {
+    "prestart": "node -e \"fs.existsSync('servidor/db.json')||fs.copyFileSync('servidor/acervo-inicial.json','servidor/db.json')\"",
+    "start": "json-server servidor/db.json --static web --port 3000 --delay 600",
+    "restaurar": "node -e \"fs.copyFileSync('servidor/acervo-inicial.json','servidor/db.json')\""
+  },
+  "devDependencies": {
+    "json-server": "0.17.4"
+  }
+}

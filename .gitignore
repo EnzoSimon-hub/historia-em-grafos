@@ -1,0 +1,5 @@
+node_modules/
+
+# Cópia de trabalho do acervo, alterada pelo json-server a cada POST e DELETE.
+# O acervo de exemplo versionado é servidor/acervo-inicial.json.
+servidor/db.json

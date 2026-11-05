@@ -47,6 +47,11 @@
 
         <form action="personagens.html" method="post" id="form-personagem" novalidate>
 
+          <p class="status status-aviso" id="estado-carga" role="status">
+            Aguardando os dados. Se esta mensagem não sumir, abra o projeto pelo servidor: rode
+            <code>npm start</code> e acesse <code>http://localhost:3000</code>.
+          </p>
+
           <div class="status status-erro" id="resumo-erros" role="alert" tabindex="-1" hidden></div>
 
           <fieldset>
@@ -156,13 +161,12 @@
 
   <footer>
     <div>
-      <p>História em Grafos — protótipo interativo (Etapa 04)</p>
+      <p>História em Grafos — protótipo com dados do servidor (Etapa 05)</p>
       <p>Enzo Simon · Tecnologia de Construção de Software 1</p>
     </div>
   </footer>
 
-  <script src="assets/js/acervo.js"></script>
-  <script src="assets/js/cadastro-personagem.js"></script>
+  <script type="module" src="assets/js/cadastro-personagem.js"></script>
 
 </body>
 </html>

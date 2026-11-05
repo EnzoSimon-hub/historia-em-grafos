@@ -30,26 +30,30 @@ Permitir que um **curador** cadastre entidades históricas e as relações entre
 
 ---
 
-## Como abrir o protótipo
+## Como executar
 
-Não é necessário instalar nada nem executar servidor:
+Desde a Etapa 05 os dados vêm de um servidor simulado (json-server). É preciso ter o **Node.js**
+instalado:
 
-1. Baixe ou clone o repositório.
-2. Abra **`web/index.html`** no navegador — duplo clique já basta.
-3. Navegue pelo menu superior.
+```bash
+npm install
+npm start
+```
 
-Desde a Etapa 04 o protótipo é interativo (JavaScript puro, sem build). As telas com
-comportamento dinâmico são:
+Depois, abra **http://localhost:3000** no navegador. Abrir os arquivos com duplo clique não
+funciona mais, porque os módulos JavaScript e os dados dependem do servidor.
 
 | Tela | O que experimentar |
 |---|---|
-| `web/personagens.html` | busca enquanto digita, filtro por dinastia, ordenação |
-| `web/cadastro-personagem.html` | validação do formulário e inclusão de um personagem no acervo |
-| `web/painel.html` | indicadores calculados, remoção com modal e efeito em cascata |
+| `/personagens.html` | consulta ao servidor, busca, filtro, ordenação e "Atualizar lista" |
+| `/cadastro-personagem.html` | validação e envio do personagem ao servidor (`POST`) |
+| `/painel.html` | indicadores e remoção em cascata no servidor (`DELETE`) |
+| `/grafo.html` | grafo desenhado com os dados do servidor |
 
-Os dados ficam no `localStorage` do navegador. **Painel do Curador → Restaurar acervo de
-exemplo** volta ao estado inicial. O roteiro completo de teste está em
-[`docs/etapa-04.md`](docs/etapa-04.md#8-como-executar-e-testar).
+Para ver o **tratamento de erro**, pare o servidor com `Ctrl+C` com uma página aberta e tente
+atualizar, salvar ou remover. Para **voltar ao acervo de exemplo**, pare o servidor, rode
+`npm run restaurar` e ligue de novo com `npm start`. O roteiro completo de teste está em
+[`docs/etapa-05.md`](docs/etapa-05.md#7-como-executar-e-testar).
 
 ---
 
@@ -75,6 +79,7 @@ As tecnologias podem ser ajustadas ao longo do semestre, mantida a coerência da
 | [`docs/etapa-02.md`](docs/etapa-02.md) | **Etapa 02 — Protótipo estrutural com HTML semântico.** Funcionalidades implementadas, páginas criadas e decisões relacionadas à estrutura HTML. |
 | [`docs/etapa-03.md`](docs/etapa-03.md) | **Etapa 03 — Interface responsiva com CSS.** Breakpoints, uso de Flexbox e Grid, escala de espaçamentos, decisões de responsividade e as 9 evidências em três viewports. |
 | [`docs/etapa-04.md`](docs/etapa-04.md) | **Etapa 04 — Interatividade com JavaScript.** Três funcionalidades interativas, validações, situações inválidas tratadas, matriz de evidências, roteiro de teste e 14 capturas. |
+| [`docs/etapa-05.md`](docs/etapa-05.md) | **Etapa 05 — Modularização e comunicação assíncrona.** Serviço simulado, módulos, consulta, envio, tratamento de carregamento, sucesso e erro, matriz de evidências, roteiro de teste e 13 capturas. |
 
 ---
 
@@ -83,15 +88,20 @@ As tecnologias podem ser ajustadas ao longo do semestre, mantida a coerência da
 ```
 historia-em-grafos/
 ├── README.md                          → este arquivo
+├── package.json                       → comandos npm start e npm run restaurar
+├── servidor/
+│   └── acervo-inicial.json            → acervo de exemplo do servidor simulado
 ├── docs/
 │   ├── proposta.md                    → proposta do projeto (Etapa 01)
 │   ├── etapa-02.md                    → documentação do protótipo (Etapa 02)
 │   ├── etapa-03.md                    → documentação da responsividade (Etapa 03)
 │   ├── etapa-04.md                    → documentação da interatividade (Etapa 04)
+│   ├── etapa-05.md                    → documentação da comunicação assíncrona (Etapa 05)
 │   └── evidencias/
 │       ├── etapa-03/                  → 9 capturas: 3 telas x 3 viewports
-│       └── etapa-04/                  → 14 capturas das funcionalidades interativas
-└── web/                               → protótipo da interface (Etapas 02, 03 e 04)
+│       ├── etapa-04/                  → 14 capturas das funcionalidades interativas
+│       └── etapa-05/                  → 13 capturas de consulta, envio, carregamento e erro
+└── web/                               → protótipo da interface (Etapas 02 a 05)
     ├── index.html                     → página inicial
     ├── grafo.html                     → grafo de conexões
     ├── personagens.html               → listagem
@@ -104,11 +114,13 @@ historia-em-grafos/
         ├── css/
         │   └── estilo.css             → folha de estilo única — layout, responsividade e estados
         └── js/
-            ├── acervo.js              → dados do acervo e funções compartilhadas
-            ├── personagens.js         → pesquisa, filtro e ordenação
-            ├── cadastro-personagem.js → validação e inclusão
-            ├── painel.js              → painel dinâmico e remoção em cascata
-            ├── grafo.js               → grafo de conexões desenhado a partir do acervo
+            ├── api.js                 → módulo de comunicação com o servidor (fetch)
+            ├── acervo.js              → módulo de consultas e utilitários de texto
+            ├── estados.js             → módulo de carregamento, sucesso e erro
+            ├── personagens.js         → tela: consulta, pesquisa, filtro e ordenação
+            ├── cadastro-personagem.js → tela: validação e envio ao servidor
+            ├── painel.js              → tela: painel dinâmico e remoção em cascata
+            ├── grafo.js               → tela: grafo de conexões desenhado a partir do acervo
             └── vendor/
                 └── cytoscape.min.js   → biblioteca Cytoscape.js 3.34.3 (MIT), cópia local
 ```
@@ -123,6 +135,7 @@ historia-em-grafos/
 | **02** | Protótipo estrutural com HTML semântico | `etapa-02` | ✅ Entregue |
 | **03** | Interface responsiva com CSS | `etapa-03` | ✅ Entregue |
 | **04** | Interatividade com JavaScript | `etapa-04` | ✅ Entregue |
+| **05** | Modularização e comunicação assíncrona | `etapa-05` | ✅ Entregue |
 
 ---
 
@@ -133,7 +146,8 @@ definição do problema e a especificação funcional; a Etapa 02 entregou a pri
 Web, construída com HTML semântico e sem comportamento dinâmico; a Etapa 03 torna essa
 interface responsiva — mesma estrutura HTML, adaptada de 1440px a 390px apenas com CSS; a
 Etapa 04 acrescenta comportamento com JavaScript: busca, validação, inclusão e remoção sobre
-dados mantidos no navegador.
+dados mantidos no navegador; a Etapa 05 organiza o código em módulos e passa a buscar e enviar os
+dados de forma assíncrona a um servidor simulado, tratando carregamento, sucesso e erro.
 
 O código do cliente e do servidor descritos na *Stack pretendida* será incorporado nas etapas
 seguintes, conforme o desenvolvimento incremental previsto no plano de ensino.

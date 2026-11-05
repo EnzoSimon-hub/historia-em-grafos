@@ -30,7 +30,10 @@
 
     <div class="barra">
       <h2>Personagens</h2>
-      <a class="botao botao-principal" href="cadastro-personagem.html">+ Novo personagem</a>
+      <div class="acoes" style="margin-top:0">
+        <a class="botao botao-principal" href="cadastro-personagem.html">+ Novo personagem</a>
+        <button type="button" id="atualizar-lista">Atualizar lista</button>
+      </div>
     </div>
 
     <search>
@@ -69,6 +72,10 @@
       </form>
     </search>
 
+    <p class="status status-aviso" id="estado-carga" role="status">
+      Aguardando os dados. Se esta mensagem não sumir, abra o projeto pelo servidor: rode
+      <code>npm start</code> e acesse <code>http://localhost:3000</code>.
+    </p>
     <p class="status" id="status-busca" role="status" hidden></p>
 
     <section aria-labelledby="titulo-resultados">
@@ -93,13 +100,12 @@
 
   <footer>
     <div>
-      <p>História em Grafos — protótipo interativo (Etapa 04)</p>
+      <p>História em Grafos — protótipo com dados do servidor (Etapa 05)</p>
       <p>Enzo Simon · Tecnologia de Construção de Software 1</p>
     </div>
   </footer>
 
-  <script src="assets/js/acervo.js"></script>
-  <script src="assets/js/personagens.js"></script>
+  <script type="module" src="assets/js/personagens.js"></script>
 
 </body>
 </html>

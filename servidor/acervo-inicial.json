@@ -1,0 +1,42 @@
+{
+  "personagens": [
+    {"id":"PER-0001","nome":"Henrique VII","dinastia":"Casa Tudor","nascimento":1457,"morte":1509,"regiao":"Inglaterra"},
+    {"id":"PER-0002","nome":"Henrique VIII","dinastia":"Casa Tudor","nascimento":1491,"morte":1547,"regiao":"Inglaterra"},
+    {"id":"PER-0003","nome":"Elizabeth I","dinastia":"Casa Tudor","nascimento":1533,"morte":1603,"regiao":"Inglaterra"},
+    {"id":"PER-0004","nome":"Ricardo III","dinastia":"Casa York","nascimento":1452,"morte":1485,"regiao":"York"},
+    {"id":"PER-0005","nome":"Eduardo IV","dinastia":"Casa Plantageneta","nascimento":1442,"morte":1483,"regiao":""},
+    {"id":"PER-0006","nome":"Maria, Rainha dos Escoceses","dinastia":"Casa Stuart","nascimento":1542,"morte":1587,"regiao":"Escócia"}
+  ],
+  "eventos": [
+    {"id":"EVE-0001","nome":"Batalha de Bosworth","data":"1485-08-22"},
+    {"id":"EVE-0002","nome":"Reforma Inglesa","data":"1534"},
+    {"id":"EVE-0003","nome":"Execução de Maria Stuart","data":"1587-02-08"},
+    {"id":"EVE-0004","nome":"Derrota da Armada Espanhola","data":"1588"}
+  ],
+  "locais": [
+    {"id":"LOC-0001","nome":"Inglaterra","tipo":"Reino"},
+    {"id":"LOC-0002","nome":"York","tipo":"Cidade"},
+    {"id":"LOC-0003","nome":"Escócia","tipo":"Reino"}
+  ],
+  "relacoes": [
+    {"id":"REL-0001","origem":"PER-0001","tipo":"PAI_DE","destino":"PER-0002"},
+    {"id":"REL-0002","origem":"PER-0002","tipo":"PAI_DE","destino":"PER-0003"},
+    {"id":"REL-0003","origem":"PER-0001","tipo":"LUTOU_CONTRA","destino":"PER-0004"},
+    {"id":"REL-0004","origem":"PER-0005","tipo":"ALIOU_SE_COM","destino":"PER-0004"},
+    {"id":"REL-0005","origem":"PER-0003","tipo":"LUTOU_CONTRA","destino":"PER-0006"},
+    {"id":"REL-0006","origem":"PER-0001","tipo":"PARTICIPOU_DA","destino":"EVE-0001"},
+    {"id":"REL-0007","origem":"PER-0004","tipo":"PARTICIPOU_DA","destino":"EVE-0001"},
+    {"id":"REL-0008","origem":"PER-0002","tipo":"PARTICIPOU_DA","destino":"EVE-0002"},
+    {"id":"REL-0009","origem":"PER-0003","tipo":"PARTICIPOU_DA","destino":"EVE-0003"},
+    {"id":"REL-0010","origem":"PER-0006","tipo":"PARTICIPOU_DA","destino":"EVE-0003"},
+    {"id":"REL-0011","origem":"PER-0003","tipo":"PARTICIPOU_DA","destino":"EVE-0004"},
+    {"id":"REL-0012","origem":"PER-0001","tipo":"GOVERNOU","destino":"LOC-0001"},
+    {"id":"REL-0013","origem":"PER-0002","tipo":"GOVERNOU","destino":"LOC-0001"},
+    {"id":"REL-0014","origem":"PER-0003","tipo":"GOVERNOU","destino":"LOC-0001"},
+    {"id":"REL-0015","origem":"PER-0005","tipo":"GOVERNOU","destino":"LOC-0001"},
+    {"id":"REL-0016","origem":"PER-0006","tipo":"GOVERNOU","destino":"LOC-0003"},
+    {"id":"REL-0017","origem":"LOC-0001","tipo":"HOUVE_A","destino":"EVE-0001"},
+    {"id":"REL-0018","origem":"LOC-0001","tipo":"CONTEM","destino":"LOC-0002"},
+    {"id":"REL-0019","origem":"PER-0004","tipo":"NASCEU_EM","destino":"LOC-0002"}
+  ]
+}

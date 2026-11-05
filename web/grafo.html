@@ -38,6 +38,11 @@
       <section aria-labelledby="titulo-rede">
         <h3 id="titulo-rede" hidden>Rede de entidades</h3>
 
+        <p class="status status-aviso" id="estado-carga" role="status">
+          Aguardando os dados. Se esta mensagem não sumir, abra o projeto pelo servidor: rode
+          <code>npm start</code> e acesse <code>http://localhost:3000</code>.
+        </p>
+
         <figure>
           <!-- Preenchido por assets/js/grafo.js com a biblioteca Cytoscape.js,
                que desenha em <canvas>. A mesma rede, em texto, está no
@@ -128,14 +133,13 @@
 
   <footer>
     <div>
-      <p>História em Grafos — protótipo estrutural (Etapa 02)</p>
+      <p>História em Grafos — protótipo com dados do servidor (Etapa 05)</p>
       <p>Enzo Simon · Tecnologia de Construção de Software 1</p>
     </div>
   </footer>
 
   <script src="assets/js/vendor/cytoscape.min.js"></script>
-  <script src="assets/js/acervo.js"></script>
-  <script src="assets/js/grafo.js"></script>
+  <script type="module" src="assets/js/grafo.js"></script>
 
 </body>
 </html>

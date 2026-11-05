@@ -928,3 +928,31 @@ dialog .conexoes {
 @media (max-width: 560px) {
   .grafo { height: 440px; }
 }
+
+/* ==========================================================================
+   13. ESTADOS DE COMUNICAÇÃO COM O SERVIDOR (Etapa 05)
+   ========================================================================== */
+
+.status-carregando { border-left-color: var(--gold-dim); background: var(--surface-alt); }
+
+.indicador-carga {
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: var(--e-2);
+  vertical-align: -0.15em;
+  border: 2px solid var(--border);
+  border-top-color: var(--gold);
+  border-radius: 50%;
+  animation: girar 0.8s linear infinite;
+}
+
+@keyframes girar { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .indicador-carga { animation: none; }
+}
+
+/* Botão "Tentar novamente", dentro da mensagem de erro. */
+.status button { margin-left: var(--e-2); }
+button:disabled { opacity: 0.6; cursor: wait; }
