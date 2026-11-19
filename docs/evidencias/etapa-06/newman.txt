@@ -1,0 +1,89 @@
+newman
+
+História em Grafos — API de Personagens (Etapa 06)
+
+□ 1. Consulta
+└ Listar personagens
+  GET http://localhost:8080/api/personagens [200 OK, 863B, 711ms]
+  √  200 OK
+  √  devolve uma lista
+
+└ Filtrar por nome
+  GET http://localhost:8080/api/personagens?nome=henrique [200 OK, 393B, 647ms]
+  √  200 OK
+  √  só nomes com o termo
+
+└ Buscar por id
+  GET http://localhost:8080/api/personagens/PER-0002 [200 OK, 274B, 423ms]
+  √  200 OK
+  √  é Henrique VIII
+
+└ Buscar id inexistente (404)
+  GET http://localhost:8080/api/personagens/PER-9999 [404 Not Found, 317B, 398ms]
+  √  404 Not Found
+  √  erro padronizado
+
+□ 2. Criação
+└ Criar personagem
+  POST http://localhost:8080/api/personagens [201 Created, 316B, 1082ms]
+  √  201 Created
+  √  cabeçalho Location
+
+└ Criar com dados inválidos (400)
+  POST http://localhost:8080/api/personagens [400 Bad Request, 402B, 23ms]
+  √  400 Bad Request
+  √  lista os campos
+
+└ Criar com JSON malformado (400)
+  POST http://localhost:8080/api/personagens [400 Bad Request, 315B, 33ms]
+  √  400 Bad Request
+  √  erro padronizado
+
+└ Criar com Content-Type errado (415)
+  POST http://localhost:8080/api/personagens [415 Unsupported Media Type, 353B, 10ms]
+  √  415 Unsupported Media Type
+  √  erro padronizado
+
+□ 3. Alteração
+└ Alterar personagem criado
+  PUT http://localhost:8080/api/personagens/PER-0007 [200 OK, 272B, 193ms]
+  √  200 OK
+  √  nome alterado
+
+└ Alterar id inexistente (404)
+  PUT http://localhost:8080/api/personagens/PER-9999 [404 Not Found, 317B, 46ms]
+  √  404 Not Found
+
+□ 4. Exclusão
+└ Excluir personagem criado
+  DELETE http://localhost:8080/api/personagens/PER-0007 [204 No Content, 112B, 342ms]
+  √  204 No Content
+
+└ Excluir de novo (404)
+  DELETE http://localhost:8080/api/personagens/PER-0007 [404 Not Found, 317B, 152ms]
+  √  404 Not Found
+
+└ Método não suportado na coleção (405)
+  DELETE http://localhost:8080/api/personagens [405 Method Not Allowed, 347B, 18ms]
+  √  405 Method Not Allowed
+  √  cabeçalho Allow
+
+┌─────────────────────────┬─────────────────────┬────────────────────┐
+│                         │            executed │             failed │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              iterations │                   1 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│                requests │                  13 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│            test-scripts │                  13 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│      prerequest-scripts │                   0 │                  0 │
+├─────────────────────────┼─────────────────────┼────────────────────┤
+│              assertions │                  23 │                  0 │
+├─────────────────────────┴─────────────────────┴────────────────────┤
+│ total run duration: 6.5s                                           │
+├────────────────────────────────────────────────────────────────────┤
+│ total data received: 2.39kB (approx)                               │
+├────────────────────────────────────────────────────────────────────┤
+│ average response time: 313ms [min: 10ms, max: 1082ms, s.d.: 320ms] │
+└────────────────────────────────────────────────────────────────────┘

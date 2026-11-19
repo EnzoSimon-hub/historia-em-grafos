@@ -1,0 +1,165 @@
+{
+  "info": {
+    "name": "História em Grafos — API de Personagens (Etapa 06)",
+    "description": "Requisições de exemplo da API REST de personagens. Rode em ordem (Run collection): o POST guarda o id criado em {{idCriado}}, que o PUT e o DELETE usam; ao final o acervo volta ao estado inicial. Pré-requisito: Neo4j (docker compose up -d) e API (mvnw spring-boot:run) ligados.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "idCriado", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "1. Consulta",
+      "item": [
+        {
+          "name": "Listar personagens",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('devolve uma lista', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+          ] } }]
+        },
+        {
+          "name": "Filtrar por nome",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens?nome=henrique" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('só nomes com o termo', () => pm.response.json().forEach(p => pm.expect(p.nome.toLowerCase()).to.include('henrique')));"
+          ] } }]
+        },
+        {
+          "name": "Buscar por id",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens/PER-0002" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('é Henrique VIII', () => pm.expect(pm.response.json().nome).to.eql('Henrique VIII'));"
+          ] } }]
+        },
+        {
+          "name": "Buscar id inexistente (404)",
+          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens/PER-9999" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Recurso não encontrado'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "2. Criação",
+      "item": [
+        {
+          "name": "Criar personagem",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Jaime I\",\n  \"dinastia\": \"Casa Stuart\",\n  \"nascimento\": 1566,\n  \"morte\": 1625,\n  \"regiao\": \"Escócia\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.test('cabeçalho Location', () => pm.response.to.have.header('Location'));",
+            "pm.collectionVariables.set('idCriado', pm.response.json().id);"
+          ] } }]
+        },
+        {
+          "name": "Criar com dados inválidos (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"   \",\n  \"nascimento\": 1600,\n  \"morte\": 1500\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+            "pm.test('lista os campos', () => pm.expect(pm.response.json().erros.map(e => e.campo)).to.eql(['nome', 'morte']));"
+          ] } }]
+        },
+        {
+          "name": "Criar com JSON malformado (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\"nome\": " }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Corpo da requisição inválido'));"
+          ] } }]
+        },
+        {
+          "name": "Criar com Content-Type errado (415)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [{ "key": "Content-Type", "value": "text/plain" }],
+            "body": { "mode": "raw", "raw": "Jaime I" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('415 Unsupported Media Type', () => pm.response.to.have.status(415));",
+            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Tipo de conteúdo não suportado'));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "3. Alteração",
+      "item": [
+        {
+          "name": "Alterar personagem criado",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/personagens/{{idCriado}}",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Jaime VI e I\",\n  \"dinastia\": \"Casa Stuart\",\n  \"nascimento\": 1566,\n  \"morte\": 1625,\n  \"regiao\": \"Escócia\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('nome alterado', () => pm.expect(pm.response.json().nome).to.eql('Jaime VI e I'));"
+          ] } }]
+        },
+        {
+          "name": "Alterar id inexistente (404)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/personagens/PER-9999",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Ninguém\"\n}" }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } }]
+        }
+      ]
+    },
+    {
+      "name": "4. Exclusão",
+      "item": [
+        {
+          "name": "Excluir personagem criado",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens/{{idCriado}}" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+          ] } }]
+        },
+        {
+          "name": "Excluir de novo (404)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens/{{idCriado}}" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+          ] } }]
+        },
+        {
+          "name": "Método não suportado na coleção (405)",
+          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens" },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('405 Method Not Allowed', () => pm.response.to.have.status(405));",
+            "pm.test('cabeçalho Allow', () => pm.response.to.have.header('Allow'));"
+          ] } }]
+        }
+      ]
+    }
+  ]
+}

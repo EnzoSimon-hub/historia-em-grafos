@@ -1,0 +1,7 @@
+﻿id, nome, dinastia
+"PER-0001", "Henrique VII", "Casa Tudor"
+"PER-0002", "Henrique VIII", "Casa Tudor"
+"PER-0003", "Elizabeth I", "Casa Tudor"
+"PER-0004", "Ricardo III", "Casa York"
+"PER-0005", "Eduardo IV", "Casa Plantageneta"
+"PER-0006", "Maria, Rainha dos Escoceses", "Casa Stuart"

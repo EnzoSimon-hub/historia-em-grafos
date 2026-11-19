@@ -1,0 +1,25 @@
+# Banco de dados da API (Etapa 06) — Neo4j, banco de grafos nativo.
+#   docker compose up -d --wait   liga o banco e só devolve o terminal quando ele aceita conexões
+#   docker compose down -v        desliga e apaga os dados (ao subir de novo, a API recarrega o acervo)
+# Painel do Neo4j: http://localhost:7474 (usuário neo4j, senha historia-em-grafos)
+services:
+  neo4j:
+    image: neo4j:5
+    container_name: historia-em-grafos-neo4j
+    ports:
+      - "7474:7474"
+      - "7687:7687"
+    environment:
+      NEO4J_AUTH: neo4j/historia-em-grafos
+    volumes:
+      - neo4j-dados:/data
+    # "Pronto" = responde a uma consulta. É o que o --wait espera, para a API não subir antes do banco.
+    healthcheck:
+      test: ["CMD-SHELL", "cypher-shell -u neo4j -p historia-em-grafos 'RETURN 1' || exit 1"]
+      interval: 5s
+      timeout: 10s
+      retries: 24
+      start_period: 10s
+
+volumes:
+  neo4j-dados:
