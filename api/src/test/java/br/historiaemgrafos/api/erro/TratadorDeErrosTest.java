@@ -3,6 +3,7 @@ package br.historiaemgrafos.api.erro;
 import org.junit.jupiter.api.Test;
 import org.neo4j.driver.exceptions.ServiceUnavailableException;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.TransientDataAccessResourceException;
 import org.springframework.transaction.TransactionSystemException;
 import org.springframework.http.ProblemDetail;
@@ -49,6 +50,18 @@ class TratadorDeErrosTest {
                 "Unable to connect", new ServiceUnavailableException("Unable to connect to localhost:7687")), request);
 
         assertThat(resposta.getStatusCode().value()).isEqualTo(503);
+    }
+
+    /* Restrição de unicidade violada (ex.: dois cadastros simultâneos com o mesmo id). */
+    @Test
+    void violacaoDeRestricaoViraConflito() {
+        ResponseEntity<Object> resposta = tratador.conflito(
+                new DataIntegrityViolationException("Node already exists with label `Personagem`"), request);
+
+        ProblemDetail corpo = (ProblemDetail) resposta.getBody();
+        assertThat(resposta.getStatusCode().value()).isEqualTo(409);
+        assertThat(corpo.getTitle()).isEqualTo("Conflito");
+        assertThat(corpo.getDetail()).isEqualTo("O registro conflita com outro já gravado. Tente novamente.");
     }
 
     @Test

@@ -15,4 +15,14 @@ public interface PersonagemRepository extends Neo4jRepository<Personagem, String
     /** Maior número já usado em um id PER-NNNN, ou null com o banco vazio. */
     @Query("MATCH (p:Personagem) RETURN max(toInteger(substring(p.id, 4)))")
     Integer maiorNumero();
+
+    /**
+     * Grava um personagem novo com CREATE. O save() do Spring Data faria um upsert
+     * (sobrescreveria um id já existente); aqui um id repetido viola a restrição única.
+     */
+    @Query("""
+            CREATE (p:Personagem {id: $id, nome: $nome, dinastia: $dinastia,
+                                  nascimento: $nascimento, morte: $morte, regiao: $regiao})
+            RETURN p""")
+    Personagem inserir(String id, String nome, String dinastia, Integer nascimento, Integer morte, String regiao);
 }

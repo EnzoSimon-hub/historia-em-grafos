@@ -2,7 +2,6 @@ package br.historiaemgrafos.api.personagem;
 
 import br.historiaemgrafos.api.TesteDeIntegracao;
 import br.historiaemgrafos.api.carga.CargaInicial;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
@@ -19,15 +18,6 @@ class ConsultaPersonagemTest extends TesteDeIntegracao {
 
     @Autowired
     PersonagemRepository repository;
-
-    @Autowired
-    CargaInicial cargaInicial;
-
-    @BeforeEach
-    void restauraAcervo() {
-        repository.deleteAll();
-        cargaInicial.carregarSeVazio();
-    }
 
     @Test
     void listaTodosOsSeisDaCargaInicialOrdenadosPorNome() throws Exception {
@@ -87,7 +77,7 @@ class ConsultaPersonagemTest extends TesteDeIntegracao {
 
     @Test
     void cargaInicialNaoDuplicaComBancoPreenchido() throws Exception {
-        assertThat(cargaInicial.carregarSeVazio()).isZero();
+        assertThat(cargaInicial.carregarSeVazio()).isEqualTo(new CargaInicial.Resultado(0, 0, 0));
 
         mvc.perform(get("/api/personagens"))
             .andExpect(jsonPath("$", hasSize(6)));

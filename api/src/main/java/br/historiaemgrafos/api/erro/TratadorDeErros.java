@@ -4,6 +4,7 @@ import org.neo4j.driver.exceptions.ServiceUnavailableException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessResourceFailureException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -48,6 +49,14 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         log.warn("Neo4j indisponível: {}", ex.getMessage());
         return problema(HttpStatus.SERVICE_UNAVAILABLE, "Serviço indisponível",
                 "O banco de dados não está acessível no momento. Tente novamente.", new HttpHeaders(), request);
+    }
+
+    /** Restrição do banco violada (id repetido): o pedido conflita com o que já está gravado. */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Object> conflito(DataIntegrityViolationException ex, WebRequest request) {
+        log.warn("Restrição do banco violada: {}", ex.getMessage());
+        return problema(HttpStatus.CONFLICT, "Conflito",
+                "O registro conflita com outro já gravado. Tente novamente.", new HttpHeaders(), request);
     }
 
     /**

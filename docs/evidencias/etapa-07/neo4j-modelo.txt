@@ -1,0 +1,32 @@
+# Etapa 07 — o banco por dentro (Neo4j 5, consultas via cypher-shell no contêiner)
+# Data: 2026-11-26 11:58:43
+
+$ docker cp docs/banco/esquema.cypher historia-em-grafos-neo4j:/tmp/esquema.cypher
+$ docker exec historia-em-grafos-neo4j cypher-shell -u neo4j -p historia-em-grafos -f /tmp/esquema.cypher
+name, labelsOrTypes, properties, type
+"evento_id", ["Evento"], ["id"], "UNIQUENESS"
+"personagem_id", ["Personagem"], ["id"], "UNIQUENESS"
+
+$ cypher-shell "MATCH (n) RETURN labels(n)[0] AS rotulo, count(*) AS nos ORDER BY rotulo"
+rotulo, nos
+"CargaInicial", 2
+"Evento", 4
+"Personagem", 6
+
+$ cypher-shell "MATCH ()-[r]->() RETURN type(r) AS aresta, count(*) AS total"
+aresta, total
+"PARTICIPOU_DA", 6
+
+$ cypher-shell "MATCH (p:Personagem)-[r:PARTICIPOU_DA]->(e:Evento) RETURN p.id, p.nome, type(r) AS aresta, e.id, e.nome ORDER BY e.id, p.id"
+p.id, p.nome, aresta, e.id, e.nome
+"PER-0001", "Henrique VII", "PARTICIPOU_DA", "EVE-0001", "Batalha de Bosworth"
+"PER-0004", "Ricardo III", "PARTICIPOU_DA", "EVE-0001", "Batalha de Bosworth"
+"PER-0002", "Henrique VIII", "PARTICIPOU_DA", "EVE-0002", "Reforma Inglesa"
+"PER-0003", "Elizabeth I", "PARTICIPOU_DA", "EVE-0003", "Execução de Maria Stuart"
+"PER-0006", "Maria, Rainha dos Escoceses", "PARTICIPOU_DA", "EVE-0003", "Execução de Maria Stuart"
+"PER-0003", "Elizabeth I", "PARTICIPOU_DA", "EVE-0004", "Derrota da Armada Espanhola"
+
+$ cypher-shell "MATCH (c:CargaInicial) RETURN c.acervo AS acervo_ja_carregado ORDER BY acervo_ja_carregado"
+acervo_ja_carregado
+"eventos"
+"personagens"

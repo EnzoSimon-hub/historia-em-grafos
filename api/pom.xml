@@ -12,7 +12,7 @@
 
 	<groupId>br.historiaemgrafos</groupId>
 	<artifactId>api</artifactId>
-	<version>0.6.0</version>
+	<version>0.7.0</version>
 	<name>historia-em-grafos-api</name>
 	<description>História em Grafos — API REST de personagens (Etapa 06)</description>
 

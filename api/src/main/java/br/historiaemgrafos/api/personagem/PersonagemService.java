@@ -29,14 +29,17 @@ public class PersonagemService {
         return PersonagemResposta.de(encontrar(id));
     }
 
-    /** Valida e grava um novo personagem com o próximo id livre (maior número já usado + 1). */
+    /**
+     * Valida e grava um novo personagem com o próximo id livre (maior número já usado + 1).
+     * Se outro cadastro simultâneo pegar o mesmo id, a restrição única do banco recusa
+     * a gravação e a resposta é 409, em vez de um sobrescrever o outro.
+     */
     public PersonagemResposta criar(PersonagemEntrada entrada) {
         validador.validar(entrada);
         Integer maior = repository.maiorNumero();
         String id = String.format("PER-%04d", (maior == null ? 0 : maior) + 1);
-        Personagem novo = new Personagem(id, entrada.nome(), entrada.dinastia(),
-                entrada.nascimento(), entrada.morte(), entrada.regiao());
-        return PersonagemResposta.de(repository.save(novo));
+        return PersonagemResposta.de(repository.inserir(id, entrada.nome(), entrada.dinastia(),
+                entrada.nascimento(), entrada.morte(), entrada.regiao()));
     }
 
     /** Substituição completa: campo ausente no corpo vira null. O id é sempre o da URL. */
@@ -56,6 +59,6 @@ public class PersonagemService {
     }
 
     private Personagem encontrar(String id) {
-        return repository.findById(id).orElseThrow(() -> new RecursoNaoEncontradoException(id));
+        return repository.findById(id).orElseThrow(() -> RecursoNaoEncontradoException.personagem(id));
     }
 }

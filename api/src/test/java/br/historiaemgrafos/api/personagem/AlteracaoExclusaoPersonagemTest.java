@@ -1,8 +1,6 @@
 package br.historiaemgrafos.api.personagem;
 
 import br.historiaemgrafos.api.TesteDeIntegracao;
-import br.historiaemgrafos.api.carga.CargaInicial;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
@@ -23,15 +21,6 @@ class AlteracaoExclusaoPersonagemTest extends TesteDeIntegracao {
 
     @Autowired
     PersonagemRepository repository;
-
-    @Autowired
-    CargaInicial cargaInicial;
-
-    @BeforeEach
-    void restauraAcervo() {
-        repository.deleteAll();
-        cargaInicial.carregarSeVazio();
-    }
 
     private ResultActions alterar(String id, String json) throws Exception {
         return mvc.perform(put("/api/personagens/" + id).contentType(MediaType.APPLICATION_JSON).content(json));

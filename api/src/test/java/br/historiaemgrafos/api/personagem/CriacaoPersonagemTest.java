@@ -1,13 +1,13 @@
 package br.historiaemgrafos.api.personagem;
 
 import br.historiaemgrafos.api.TesteDeIntegracao;
-import br.historiaemgrafos.api.carga.CargaInicial;
-import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.ResultActions;
 
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.hamcrest.Matchers.endsWith;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.nullValue;
@@ -24,17 +24,19 @@ class CriacaoPersonagemTest extends TesteDeIntegracao {
     @Autowired
     PersonagemRepository repository;
 
-    @Autowired
-    CargaInicial cargaInicial;
-
-    @BeforeEach
-    void restauraAcervo() {
-        repository.deleteAll();
-        cargaInicial.carregarSeVazio();
-    }
-
     private ResultActions postar(String json) throws Exception {
         return mvc.perform(post("/api/personagens").contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    /* A criação grava com CREATE: id repetido viola a restrição única em vez de
+       sobrescrever o personagem existente (o save() do Spring Data faria um upsert). */
+    @Test
+    void idRepetidoNoBancoViolaARestricao() throws Exception {
+        assertThatThrownBy(() -> repository.inserir("PER-0001", "Outro", null, null, null, null))
+            .isInstanceOf(DataIntegrityViolationException.class);
+
+        mvc.perform(get("/api/personagens/PER-0001"))
+            .andExpect(jsonPath("$.nome").value("Henrique VII"));
     }
 
     @Test

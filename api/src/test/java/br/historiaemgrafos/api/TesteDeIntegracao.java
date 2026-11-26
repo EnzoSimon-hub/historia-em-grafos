@@ -1,9 +1,12 @@
 package br.historiaemgrafos.api;
 
+import br.historiaemgrafos.api.carga.CargaInicial;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.testcontainers.neo4j.Neo4jContainer;
 
@@ -28,4 +31,17 @@ public abstract class TesteDeIntegracao {
 
     @Autowired
     protected MockMvc mvc;
+
+    @Autowired
+    protected Neo4jClient neo4j;
+
+    @Autowired
+    protected CargaInicial cargaInicial;
+
+    /** Cada teste começa com o acervo de exemplo intacto: apaga tudo (nós e arestas) e recarrega. */
+    @BeforeEach
+    protected void restaurarAcervo() {
+        neo4j.query("MATCH (n) DETACH DELETE n").run();
+        cargaInicial.carregarSeVazio();
+    }
 }

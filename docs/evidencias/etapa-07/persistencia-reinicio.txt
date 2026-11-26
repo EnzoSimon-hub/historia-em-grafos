@@ -1,0 +1,72 @@
+# Etapa 07 — persistência entre reinicializações
+# Data: 2026-11-26 11:41:50
+# Passo 1: com a API e o Neo4j ligados, cria um evento e uma participação.
+
+> Cria o evento
+$ curl -X POST http://localhost:8080/api/eventos -H 'Content-Type: application/json' -d '{"nome":"Tratado de Edimburgo","data":"1560-07-06","descricao":"Acordo que retirou as tropas francesas da Escócia."}'
+HTTP/1.1 201 
+Location: /api/eventos/EVE-0005
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Thu, 26 Nov 2026 14:41:50 GMT
+
+{"id":"EVE-0005","nome":"Tratado de Edimburgo","data":"1560-07-06","descricao":"Acordo que retirou as tropas francesas da Escócia."}
+
+> Vincula Elizabeth I (PER-0003) ao evento
+$ curl -X PUT http://localhost:8080/api/personagens/PER-0003/eventos/EVE-0005 -H 'Content-Type: application/json' -d '{"descricao":"Enviou as tropas inglesas que forçaram o acordo."}'
+HTTP/1.1 201 
+Location: /api/personagens/PER-0003/eventos/EVE-0005
+Content-Type: application/json
+Transfer-Encoding: chunked
+Date: Thu, 26 Nov 2026 14:41:50 GMT
+
+{"evento":{"id":"EVE-0005","nome":"Tratado de Edimburgo","data":"1560-07-06","descricao":"Acordo que retirou as tropas francesas da Escócia."},"descricao":"Enviou as tropas inglesas que forçaram o acordo."}
+
+# Passo 2: desliga a API e reinicia o contêiner do Neo4j.
+$ (API encerrada — processo java finalizado)
+$ docker compose restart neo4j
+ Container historia-em-grafos-neo4j Restarting 
+ Container historia-em-grafos-neo4j Started 
+$ docker compose up -d --wait
+ Container historia-em-grafos-neo4j Running 
+ Container historia-em-grafos-neo4j Waiting 
+ Container historia-em-grafos-neo4j Healthy 
+$ java -jar api/target/api-0.7.0.jar   (API iniciada de novo)
+  Started ApiApplication in 2.79 seconds (process running for 3.288)
+
+# Passo 3: depois dos dois reinícios, os dados continuam lá.
+
+> Busca o evento criado antes do reinício
+$ curl http://localhost:8080/api/eventos/EVE-0005
+HTTP/1.1 200 
+Content-Type: application/json
+Content-Length: 133
+Date: Thu, 26 Nov 2026 14:42:09 GMT
+
+{"id":"EVE-0005","nome":"Tratado de Edimburgo","data":"1560-07-06","descricao":"Acordo que retirou as tropas francesas da Escócia."}
+
+> Busca as participações de Elizabeth I
+$ curl http://localhost:8080/api/personagens/PER-0003/eventos
+HTTP/1.1 200 
+Content-Type: application/json
+Content-Length: 443
+Date: Thu, 26 Nov 2026 14:42:09 GMT
+
+[{"evento":{"id":"EVE-0004","nome":"Derrota da Armada Espanhola","data":"1588","descricao":null},"descricao":null},{"evento":{"id":"EVE-0003","nome":"Execução de Maria Stuart","data":"1587-02-08","descricao":null},"descricao":null},{"evento":{"id":"EVE-0005","nome":"Tratado de Edimburgo","data":"1560-07-06","descricao":"Acordo que retirou as tropas francesas da Escócia."},"descricao":"Enviou as tropas inglesas que forçaram o acordo."}]
+
+# Passo 4: limpeza — exclui o evento (a participação sai junto).
+
+> Exclui o evento
+$ curl -X DELETE http://localhost:8080/api/eventos/EVE-0005
+HTTP/1.1 204 
+Date: Thu, 26 Nov 2026 14:42:09 GMT
+
+
+> Participações de Elizabeth I voltam a ser as do acervo
+$ curl http://localhost:8080/api/personagens/PER-0003/eventos
+HTTP/1.1 200 
+Content-Type: application/json
+Content-Length: 234
+Date: Thu, 26 Nov 2026 14:42:09 GMT
+
+[{"evento":{"id":"EVE-0004","nome":"Derrota da Armada Espanhola","data":"1588","descricao":null},"descricao":null},{"evento":{"id":"EVE-0003","nome":"Execução de Maria Stuart","data":"1587-02-08","descricao":null},"descricao":null}]

@@ -1,0 +1,176 @@
+newman
+
+História em Grafos — API (Etapas 06 e 07)
+
+□ 1. Consulta
+└ Listar personagens
+  GET http://localhost:8080/api/personagens [200 OK, 863B, 238ms]
+  √  200 OK
+  √  devolve uma lista
+
+└ Filtrar por nome
+  GET http://localhost:8080/api/personagens?nome=henrique [200 OK, 393B, 46ms]
+  √  200 OK
+  √  só nomes com o termo
+
+└ Buscar por id
+  GET http://localhost:8080/api/personagens/PER-0002 [200 OK, 274B, 24ms]
+  √  200 OK
+  √  é Henrique VIII
+
+└ Buscar id inexistente (404)
+  GET http://localhost:8080/api/personagens/PER-9999 [404 Not Found, 317B, 27ms]
+  √  404 Not Found
+  √  erro padronizado
+
+□ 2. Criação
+└ Criar personagem
+  POST http://localhost:8080/api/personagens [201 Created, 316B, 148ms]
+  √  201 Created
+  √  cabeçalho Location
+
+└ Criar com dados inválidos (400)
+  POST http://localhost:8080/api/personagens [400 Bad Request, 402B, 11ms]
+  √  400 Bad Request
+  √  lista os campos
+
+└ Criar com JSON malformado (400)
+  POST http://localhost:8080/api/personagens [400 Bad Request, 315B, 7ms]
+  √  400 Bad Request
+  √  erro padronizado
+
+└ Criar com Content-Type errado (415)
+  POST http://localhost:8080/api/personagens [415 Unsupported Media Type, 353B, 6ms]
+  √  415 Unsupported Media Type
+  √  erro padronizado
+
+□ 3. Alteração
+└ Alterar personagem criado
+  PUT http://localhost:8080/api/personagens/PER-0007 [200 OK, 272B, 40ms]
+  √  200 OK
+  √  nome alterado
+
+└ Alterar id inexistente (404)
+  PUT http://localhost:8080/api/personagens/PER-9999 [404 Not Found, 317B, 16ms]
+  √  404 Not Found
+
+□ 4. Exclusão
+└ Excluir personagem criado
+  DELETE http://localhost:8080/api/personagens/PER-0007 [204 No Content, 112B, 48ms]
+  √  204 No Content
+
+└ Excluir de novo (404)
+  DELETE http://localhost:8080/api/personagens/PER-0007 [404 Not Found, 317B, 13ms]
+  √  404 Not Found
+
+└ Método não suportado na coleção (405)
+  DELETE http://localhost:8080/api/personagens [405 Method Not Allowed, 347B, 4ms]
+  √  405 Method Not Allowed
+  √  cabeçalho Allow
+
+□ 5. Eventos
+└ Listar eventos
+  GET http://localhost:8080/api/eventos [200 OK, 493B, 42ms]
+  √  200 OK
+  √  ordenados por nome
+
+└ Buscar evento por id
+  GET http://localhost:8080/api/eventos/EVE-0001 [200 OK, 239B, 17ms]
+  √  200 OK
+  √  é a Batalha de Bosworth
+
+└ Criar evento
+  POST http://localhost:8080/api/eventos [201 Created, 341B, 35ms]
+  √  201 Created
+  √  cabeçalho Location
+
+└ Criar evento inválido (400)
+  POST http://localhost:8080/api/eventos [400 Bad Request, 394B, 4ms]
+  √  400 Bad Request
+  √  erro padronizado
+  √  lista os campos
+
+└ Alterar evento criado
+  PUT http://localhost:8080/api/eventos/EVE-0005 [200 OK, 301B, 32ms]
+  √  200 OK
+  √  nome alterado
+
+□ 6. Participações
+└ Vincular personagem ao evento
+  PUT http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [201 Created, 433B, 40ms]
+  √  201 Created
+  √  cabeçalho Location
+  √  devolve o evento e a descrição
+
+└ Consultar a participação (endereço do Location)
+  GET http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [200 OK, 367B, 95ms]
+  √  200 OK
+  √  mesma descrição gravada
+
+└ Vincular de novo (atualiza, 200)
+  PUT http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [200 OK, 361B, 49ms]
+  √  200 OK
+  √  descrição atualizada
+
+└ Eventos do personagem
+  GET http://localhost:8080/api/personagens/PER-0001/eventos [200 OK, 468B, 20ms]
+  √  200 OK
+  √  inclui o evento uma única vez
+
+└ Participantes do evento
+  GET http://localhost:8080/api/eventos/EVE-0005/participantes [200 OK, 332B, 20ms]
+  √  200 OK
+  √  Henrique VII participou
+
+└ Vincular a evento inexistente (404)
+  PUT http://localhost:8080/api/personagens/PER-0001/eventos/EVE-9999 [404 Not Found, 330B, 20ms]
+  √  404 Not Found
+  √  erro padronizado
+
+└ Desvincular
+  DELETE http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [204 No Content, 112B, 30ms]
+  √  204 No Content
+
+└ Desvincular de novo (404)
+  DELETE http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [404 Not Found, 351B, 25ms]
+  √  404 Not Found
+  √  erro padronizado
+
+□ 7. Exclusão em cascata
+└ Vincular outra vez
+  PUT http://localhost:8080/api/personagens/PER-0002/eventos/EVE-0005 [201 Created, 395B, 37ms]
+  √  201 Created (sem corpo)
+
+└ Excluir evento criado
+  DELETE http://localhost:8080/api/eventos/EVE-0005 [204 No Content, 112B, 21ms]
+  √  204 No Content
+
+└ Participação saiu junto
+  GET http://localhost:8080/api/personagens/PER-0002/eventos [200 OK, 260B, 15ms]
+  √  200 OK
+  √  evento excluído não aparece
+
+└ Buscar evento excluído (404)
+  GET http://localhost:8080/api/eventos/EVE-0005 [404 Not Found, 309B, 11ms]
+  √  404 Not Found
+  √  erro padronizado
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                30 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                30 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                56 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 3.6s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 5.16kB (approx)                           │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 38ms [min: 4ms, max: 238ms, s.d.: 46ms] │
+└────────────────────────────────────────────────────────────────┘

@@ -32,7 +32,7 @@ Permitir que um **curador** cadastre entidades históricas e as relações entre
 
 ## Como executar
 
-### API REST (Etapa 06)
+### API REST e banco de dados (Etapas 06 e 07)
 
 O servidor da aplicação fica em `api/`: Spring Boot 4 com banco de grafos Neo4j. É preciso ter o
 **Docker Desktop** ligado e o **JDK 21**, com a variável `JAVA_HOME` apontando para ele; o Maven
@@ -44,18 +44,25 @@ cd api
 ./mvnw spring-boot:run        # Windows: .\mvnw.cmd spring-boot:run
 ```
 
-A API responde em **http://localhost:8080/api/personagens**. Para testar, importe no Postman a
+A API responde em **http://localhost:8080/api/**. Na primeira subida ela cria as restrições do
+banco e carrega o acervo de exemplo. Os dados ficam no volume Docker `neo4j-dados` e sobrevivem a
+reinicializações; `docker compose down -v` apaga tudo. Para testar, importe no Postman a
 coleção [`docs/postman/historia-em-grafos.postman_collection.json`](docs/postman/historia-em-grafos.postman_collection.json)
-ou rode `npx newman run docs/postman/historia-em-grafos.postman_collection.json`. Endpoints,
-exemplos de requisição e resposta e o roteiro completo estão em [`docs/etapa-06.md`](docs/etapa-06.md).
+ou rode `npx newman run docs/postman/historia-em-grafos.postman_collection.json`. Endpoints e
+exemplos de requisição e resposta estão em [`docs/etapa-06.md`](docs/etapa-06.md); o modelo do
+banco, as entidades, o relacionamento e a criação do banco, em [`docs/etapa-07.md`](docs/etapa-07.md).
 
 | Método | Rota | Resposta |
 |---|---|---|
-| `GET` | `/api/personagens` (aceita `?nome=`) | 200 + lista |
-| `GET` | `/api/personagens/{id}` | 200 ou 404 |
-| `POST` | `/api/personagens` | 201 + `Location`, ou 400 |
-| `PUT` | `/api/personagens/{id}` | 200, 400 ou 404 |
-| `DELETE` | `/api/personagens/{id}` | 204 ou 404 |
+| `GET` | `/api/personagens` · `/api/eventos` (aceitam `?nome=`) | 200 + lista |
+| `GET` | `/api/personagens/{id}` · `/api/eventos/{id}` | 200 ou 404 |
+| `POST` | `/api/personagens` · `/api/eventos` | 201 + `Location`, 400 ou 409 |
+| `PUT` | `/api/personagens/{id}` · `/api/eventos/{id}` | 200, 400 ou 404 |
+| `DELETE` | `/api/personagens/{id}` · `/api/eventos/{id}` | 204 ou 404 (participações saem junto) |
+| `GET` | `/api/personagens/{id}/eventos` · `/api/eventos/{id}/participantes` | 200 + lista, ou 404 |
+| `GET` | `/api/personagens/{id}/eventos/{eventoId}` (um vínculo) | 200 ou 404 |
+| `PUT` | `/api/personagens/{id}/eventos/{eventoId}` (vincula; corpo `{"descricao"}` opcional) | 201 ou 200, 400, 404 |
+| `DELETE` | `/api/personagens/{id}/eventos/{eventoId}` (desvincula) | 204 ou 404 |
 
 ### Front-end (Etapas 02 a 05)
 
@@ -108,6 +115,7 @@ As tecnologias podem ser ajustadas ao longo do semestre, mantida a coerência da
 | [`docs/etapa-04.md`](docs/etapa-04.md) | **Etapa 04 — Interatividade com JavaScript.** Três funcionalidades interativas, validações, situações inválidas tratadas, matriz de evidências, roteiro de teste e 14 capturas. |
 | [`docs/etapa-05.md`](docs/etapa-05.md) | **Etapa 05 — Modularização e comunicação assíncrona.** Serviço simulado, módulos, consulta, envio, tratamento de carregamento, sucesso e erro, matriz de evidências, roteiro de teste e 13 capturas. |
 | [`docs/etapa-06.md`](docs/etapa-06.md) | **Etapa 06 — API REST da aplicação.** Arquitetura, endpoints, validações, códigos HTTP, formato único de erro, exemplos reais de requisição e resposta, instruções de execução, coleção Postman e 33 testes automatizados. |
+| [`docs/etapa-07.md`](docs/etapa-07.md) | **Etapa 07 — Persistência e CRUD com banco de dados.** Escolha do Neo4j, modelo do banco, entidades `Personagem` e `Evento`, relação `PARTICIPOU_DA`, criação do banco, separação entre API e banco, erros de persistência (409/503), exemplos CRUD com o Cypher equivalente, persistência entre reinicializações e 59 testes automatizados. |
 
 ---
 
@@ -123,9 +131,12 @@ historia-em-grafos/
 │   └── src/
 │       ├── main/java/br/historiaemgrafos/api/
 │       │   ├── personagem/            → controlador, serviço, validação, repositório, entidade e DTOs
+│       │   ├── evento/                → o mesmo para eventos (Etapa 07)
+│       │   ├── participacao/          → relação PARTICIPOU_DA: rotas, regras e o Cypher da aresta
+│       │   ├── validacao/             → validação comum (um erro por campo, na ordem dos campos)
 │       │   ├── erro/                  → tratamento único de erros (application/problem+json)
-│       │   └── carga/                 → carga do acervo de exemplo com o banco vazio
-│       └── test/                      → 33 testes (MockMvc + Testcontainers)
+│       │   └── carga/                 → restrições do banco e carga do acervo de exemplo
+│       └── test/                      → 59 testes (MockMvc + Testcontainers)
 ├── servidor/
 │   └── acervo-inicial.json            → acervo de exemplo (json-server e carga inicial da API)
 ├── docs/
@@ -135,12 +146,16 @@ historia-em-grafos/
 │   ├── etapa-04.md                    → documentação da interatividade (Etapa 04)
 │   ├── etapa-05.md                    → documentação da comunicação assíncrona (Etapa 05)
 │   ├── etapa-06.md                    → documentação da API REST (Etapa 06)
+│   ├── etapa-07.md                    → documentação da persistência e do banco (Etapa 07)
+│   ├── banco/
+│   │   └── esquema.cypher             → restrições do banco (a API também as cria ao subir)
 │   ├── postman/                       → coleção Postman da API
 │   └── evidencias/
 │       ├── etapa-03/                  → 9 capturas: 3 telas x 3 viewports
 │       ├── etapa-04/                  → 14 capturas das funcionalidades interativas
 │       ├── etapa-05/                  → 13 capturas de consulta, envio, carregamento e erro
-│       └── etapa-06/                  → capturas da API, relatório do newman e consulta ao Neo4j
+│       ├── etapa-06/                  → capturas da API, relatório do newman e consulta ao Neo4j
+│       └── etapa-07/                  → capturas, newman, persistência após reinício e modelo do banco
 └── web/                               → protótipo da interface (Etapas 02 a 05)
     ├── index.html                     → página inicial
     ├── grafo.html                     → grafo de conexões
@@ -177,6 +192,7 @@ historia-em-grafos/
 | **04** | Interatividade com JavaScript | `etapa-04` | ✅ Entregue |
 | **05** | Modularização e comunicação assíncrona | `etapa-05` | ✅ Entregue |
 | **06** | API REST da aplicação | `etapa-06` | ✅ Entregue |
+| **07** | Persistência e CRUD com banco de dados | `etapa-07` | ✅ Entregue |
 
 ---
 
@@ -192,7 +208,9 @@ dados mantidos no navegador; a Etapa 05 organiza o código em módulos e passa a
 dados de forma assíncrona a um servidor simulado, tratando carregamento, sucesso e erro; a Etapa 06
 implementa a API REST real — Spring Boot 4 e Neo4j, como previsto na *Stack pretendida* — com o
 recurso `personagens` completo (consulta, criação, alteração e exclusão), validação de entrada e
-erros padronizados.
+erros padronizados; a Etapa 07 documenta o banco e amplia a persistência com a entidade `Evento` e
+a relação `PARTICIPOU_DA` entre personagens e eventos, com restrições de unicidade e tratamento de
+erros de persistência.
 
-Os demais recursos na API, a ligação do front com ela e a autenticação serão incorporados nas
+Os demais recursos na API (locais e as outras relações), a ligação do front com ela e a autenticação serão incorporados nas
 etapas seguintes, conforme o desenvolvimento incremental previsto no plano de ensino.

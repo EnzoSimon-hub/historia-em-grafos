@@ -1,8 +1,11 @@
 package br.historiaemgrafos.api.carga;
 
+import br.historiaemgrafos.api.erro.BancoIndisponivel;
+import br.historiaemgrafos.api.evento.Evento;
+import br.historiaemgrafos.api.evento.EventoRepository;
+import br.historiaemgrafos.api.participacao.ParticipacaoRepository;
 import br.historiaemgrafos.api.personagem.Personagem;
 import br.historiaemgrafos.api.personagem.PersonagemRepository;
-import br.historiaemgrafos.api.erro.BancoIndisponivel;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -20,22 +23,46 @@ import java.util.List;
 import java.util.Optional;
 
 /**
- * Ao subir, garante a restrição de id único e, com o banco vazio, carrega os
- * personagens do acervo de exemplo (servidor/acervo-inicial.json, o mesmo da Etapa 05).
+ * Ao subir, garante as restrições de id único e carrega o acervo de exemplo
+ * (servidor/acervo-inicial.json, o mesmo da Etapa 05) uma única vez por parte:
+ * personagens se não houver nenhum; eventos e participações se não houver nenhum evento.
+ * Assim um banco criado na Etapa 06 (só personagens) recebe os eventos, e o que for
+ * apagado depois pela API não volta (ver {@link MarcadorDeCarga}).
  */
 @Component
 public class CargaInicial implements ApplicationRunner {
 
+    /** Quantos nós e arestas a carga gravou. */
+    public record Resultado(int personagens, int eventos, int participacoes) {
+        boolean vazio() {
+            return personagens == 0 && eventos == 0 && participacoes == 0;
+        }
+    }
+
     private static final Logger log = LoggerFactory.getLogger(CargaInicial.class);
 
-    private final PersonagemRepository repository;
+    static final List<String> RESTRICOES = List.of(
+            "CREATE CONSTRAINT personagem_id IF NOT EXISTS FOR (p:Personagem) REQUIRE p.id IS UNIQUE",
+            "CREATE CONSTRAINT evento_id IF NOT EXISTS FOR (e:Evento) REQUIRE e.id IS UNIQUE");
+
+    private final PersonagemRepository personagens;
+    private final EventoRepository eventos;
+    private final ParticipacaoRepository participacoes;
+    private final MarcadorDeCarga marcador;
     private final Neo4jClient neo4j;
     private final JsonMapper json;
     private final Path arquivo;
 
-    public CargaInicial(PersonagemRepository repository, Neo4jClient neo4j, JsonMapper json,
-                        @Value("${acervo.arquivo-inicial}") String arquivo) {
-        this.repository = repository;
+    private static final String PERSONAGENS = "personagens";
+    private static final String EVENTOS = "eventos";
+
+    public CargaInicial(PersonagemRepository personagens, EventoRepository eventos,
+                        ParticipacaoRepository participacoes, MarcadorDeCarga marcador, Neo4jClient neo4j,
+                        JsonMapper json, @Value("${acervo.arquivo-inicial}") String arquivo) {
+        this.personagens = personagens;
+        this.eventos = eventos;
+        this.participacoes = participacoes;
+        this.marcador = marcador;
         this.neo4j = neo4j;
         this.json = json;
         /* Recebido como texto: convertido pelo Spring, o caminho seria lido como recurso do
@@ -46,10 +73,11 @@ public class CargaInicial implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         try {
-            neo4j.query("CREATE CONSTRAINT personagem_id IF NOT EXISTS FOR (p:Personagem) REQUIRE p.id IS UNIQUE").run();
-            int carregados = carregarSeVazio();
-            if (carregados > 0) {
-                log.info("Acervo inicial carregado: {} personagens.", carregados);
+            RESTRICOES.forEach(cypher -> neo4j.query(cypher).run());
+            Resultado carregados = carregarSeVazio();
+            if (!carregados.vazio()) {
+                log.info("Acervo inicial carregado: {} personagens, {} eventos, {} participações.",
+                        carregados.personagens(), carregados.eventos(), carregados.participacoes());
             }
         } catch (RuntimeException e) {
             if (!BancoIndisponivel.causou(e)) {
@@ -60,20 +88,40 @@ public class CargaInicial implements ApplicationRunner {
         }
     }
 
-    /** Carrega o acervo de exemplo se não houver nenhum personagem. Devolve quantos gravou. */
-    public int carregarSeVazio() {
-        if (repository.count() > 0) {
-            return 0;
+    /**
+     * Carrega do acervo de exemplo cada parte (personagens; eventos e participações) que estiver
+     * vazia e ainda não tiver sido carregada. Depois registra as duas partes como tratadas: o que
+     * o curador apagar pela API não volta na próxima subida.
+     */
+    public Resultado carregarSeVazio() {
+        boolean semPersonagens = !marcador.jaCarregado(PERSONAGENS) && personagens.count() == 0;
+        boolean semEventos = !marcador.jaCarregado(EVENTOS) && eventos.count() == 0;
+        if (!semPersonagens && !semEventos) {
+            marcarTudo();
+            return new Resultado(0, 0, 0);
         }
         Optional<Path> encontrado = localizarAcervo();
         if (encontrado.isEmpty()) {
             log.warn("Acervo inicial não encontrado em {}; a API sobe com o banco vazio.", arquivo.toAbsolutePath());
-            return 0;
+            return new Resultado(0, 0, 0);
         }
         JsonNode acervo = json.readTree(encontrado.get().toFile());
-        List<Personagem> personagens = new ArrayList<>();
+        int p = semPersonagens ? gravarPersonagens(acervo) : 0;
+        int e = semEventos ? gravarEventos(acervo) : 0;
+        int r = semEventos ? gravarParticipacoes(acervo) : 0;
+        marcarTudo();
+        return new Resultado(p, e, r);
+    }
+
+    private void marcarTudo() {
+        marcador.marcar(PERSONAGENS);
+        marcador.marcar(EVENTOS);
+    }
+
+    private int gravarPersonagens(JsonNode acervo) {
+        List<Personagem> lista = new ArrayList<>();
         for (JsonNode p : acervo.path("personagens")) {
-            personagens.add(new Personagem(
+            lista.add(new Personagem(
                     p.path("id").asString(),
                     p.path("nome").asString(),
                     textoOuNulo(p, "dinastia"),
@@ -81,8 +129,34 @@ public class CargaInicial implements ApplicationRunner {
                     p.hasNonNull("morte") ? p.get("morte").asInt() : null,
                     textoOuNulo(p, "regiao")));
         }
-        repository.saveAll(personagens);
-        return personagens.size();
+        personagens.saveAll(lista);
+        return lista.size();
+    }
+
+    private int gravarEventos(JsonNode acervo) {
+        List<Evento> lista = new ArrayList<>();
+        for (JsonNode e : acervo.path("eventos")) {
+            lista.add(new Evento(
+                    e.path("id").asString(),
+                    e.path("nome").asString(),
+                    textoOuNulo(e, "data"),
+                    textoOuNulo(e, "descricao")));
+        }
+        eventos.saveAll(lista);
+        return lista.size();
+    }
+
+    /** Relações PARTICIPOU_DA do acervo; as que apontam para um personagem inexistente são ignoradas. */
+    private int gravarParticipacoes(JsonNode acervo) {
+        int gravadas = 0;
+        for (JsonNode r : acervo.path("relacoes")) {
+            if ("PARTICIPOU_DA".equals(r.path("tipo").asString(""))
+                    && participacoes.vincular(r.path("origem").asString(), r.path("destino").asString(),
+                    textoOuNulo(r, "descricao"))) {
+                gravadas++;
+            }
+        }
+        return gravadas;
     }
 
     /**
