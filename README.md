@@ -32,11 +32,20 @@ Permitir que um **curador** cadastre entidades históricas e as relações entre
 
 ## Como executar
 
-### API REST e banco de dados (Etapas 06 e 07)
+### API REST e banco de dados (Etapas 06 a 08)
 
 O servidor da aplicação fica em `api/`: Spring Boot 4 com banco de grafos Neo4j. É preciso ter o
 **Docker Desktop** ligado e o **JDK 21**, com a variável `JAVA_HOME` apontando para ele; o Maven
 não precisa ser instalado, porque o projeto traz o Maven Wrapper.
+
+Antes da primeira subida, crie a configuração local do curador (fica fora do Git):
+
+```bash
+cp api/config/local.exemplo.properties api/config/local.properties
+# edite curador.senha e token.chave (pelo menos 32 caracteres) em api/config/local.properties
+```
+
+Sem esse arquivo a API não sobe e avisa no log qual arquivo criar. Depois:
 
 ```bash
 docker compose up -d --wait   # liga o Neo4j e espera ele ficar pronto
@@ -51,6 +60,12 @@ coleção [`docs/postman/historia-em-grafos.postman_collection.json`](docs/postm
 ou rode `npx newman run docs/postman/historia-em-grafos.postman_collection.json`. Endpoints e
 exemplos de requisição e resposta estão em [`docs/etapa-06.md`](docs/etapa-06.md); o modelo do
 banco, as entidades, o relacionamento e a criação do banco, em [`docs/etapa-07.md`](docs/etapa-07.md).
+Na coleção, troque as variáveis `usuario` e `senha` pelas do `local.properties` (no newman:
+`--env-var usuario=... --env-var senha=...`).
+
+**Leitura é pública; toda escrita exige login.** `POST /api/sessao` com `{"usuario", "senha"}`
+devolve um token que vale 2 horas; as requisições de escrita o enviam no cabeçalho
+`Authorization: Bearer <token>`. Sem token, ou com token vencido ou inválido, a resposta é 401.
 
 | Método | Rota | Resposta |
 |---|---|---|
@@ -63,6 +78,15 @@ banco, as entidades, o relacionamento e a criação do banco, em [`docs/etapa-07
 | `GET` | `/api/personagens/{id}/eventos/{eventoId}` (um vínculo) | 200 ou 404 |
 | `PUT` | `/api/personagens/{id}/eventos/{eventoId}` (vincula; corpo `{"descricao"}` opcional) | 201 ou 200, 400, 404 |
 | `DELETE` | `/api/personagens/{id}/eventos/{eventoId}` (desvincula) | 204 ou 404 |
+| `POST` | `/api/sessao` (login do curador; corpo `{"usuario", "senha"}`) | 200 + token, 400 ou 401 |
+| `GET` · `POST` · `PUT` · `DELETE` | `/api/locais` · `/api/locais/{id}` (mesmo contrato de eventos) | como acima |
+| `GET` | `/api/relacoes/tipos` (catálogo: tipo e par de espécies permitido) | 200 + lista |
+| `GET` | `/api/relacoes` (aceita `?entidade={id}`) | 200 + lista, ou 404 |
+| `PUT` | `/api/relacoes` (corpo `{"origem", "tipo", "destino", "descricao"}`) | 201 ou 200, 400, 404 |
+| `DELETE` | `/api/relacoes?origem=&tipo=&destino=` | 204 ou 404 |
+| `GET` | `/api/grafo` (todos os nós e arestas) | 200 |
+
+Todas as escritas (`POST`, `PUT`, `DELETE`, exceto o login) exigem o token do curador.
 
 ### Front-end (Etapas 02 a 05)
 

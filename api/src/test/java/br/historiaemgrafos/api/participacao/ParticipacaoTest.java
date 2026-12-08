@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class ParticipacaoTest extends TesteDeIntegracao {
 
     private ResultActions vincular(String personagem, String evento, String json) throws Exception {
-        return mvc.perform(put("/api/personagens/" + personagem + "/eventos/" + evento)
+        return mvc.perform(put("/api/personagens/" + personagem + "/eventos/" + evento).with(curador())
                 .contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
@@ -94,7 +94,7 @@ class ParticipacaoTest extends TesteDeIntegracao {
 
     @Test
     void vinculaSemCorpo() throws Exception {
-        mvc.perform(put("/api/personagens/PER-0005/eventos/EVE-0001"))
+        mvc.perform(put("/api/personagens/PER-0005/eventos/EVE-0001").with(curador()))
             .andExpect(status().isCreated())
             .andExpect(jsonPath("$.evento.id").value("EVE-0001"))
             .andExpect(jsonPath("$.descricao").value(nullValue()));
@@ -131,11 +131,11 @@ class ParticipacaoTest extends TesteDeIntegracao {
 
     @Test
     void desvincula() throws Exception {
-        mvc.perform(delete("/api/personagens/PER-0001/eventos/EVE-0001"))
+        mvc.perform(delete("/api/personagens/PER-0001/eventos/EVE-0001").with(curador()))
             .andExpect(status().isNoContent());
         mvc.perform(get("/api/personagens/PER-0001/eventos"))
             .andExpect(jsonPath("$", hasSize(0)));
-        mvc.perform(delete("/api/personagens/PER-0001/eventos/EVE-0001"))
+        mvc.perform(delete("/api/personagens/PER-0001/eventos/EVE-0001").with(curador()))
             .andExpect(status().isNotFound())
             .andExpect(jsonPath("$.detail").value("O personagem PER-0001 não participa do evento EVE-0001."));
     }
@@ -143,10 +143,10 @@ class ParticipacaoTest extends TesteDeIntegracao {
     /* O save() do Spring Data não pode apagar as participações ao alterar uma das pontas. */
     @Test
     void alterarEntidadesPreservaParticipacoes() throws Exception {
-        mvc.perform(put("/api/personagens/PER-0001").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(put("/api/personagens/PER-0001").with(curador()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"nome":"Henrique VII de Inglaterra","dinastia":"Casa Tudor","nascimento":1457,"morte":1509}"""))
             .andExpect(status().isOk());
-        mvc.perform(put("/api/eventos/EVE-0001").contentType(MediaType.APPLICATION_JSON).content("""
+        mvc.perform(put("/api/eventos/EVE-0001").with(curador()).contentType(MediaType.APPLICATION_JSON).content("""
                 {"nome":"Batalha de Bosworth Field","data":"1485-08-22"}"""))
             .andExpect(status().isOk());
 
@@ -157,7 +157,7 @@ class ParticipacaoTest extends TesteDeIntegracao {
 
     @Test
     void excluirEventoRemoveParticipacoes() throws Exception {
-        mvc.perform(delete("/api/eventos/EVE-0003")).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/eventos/EVE-0003").with(curador())).andExpect(status().isNoContent());
 
         mvc.perform(get("/api/personagens/PER-0006/eventos"))
             .andExpect(status().isOk())
@@ -166,7 +166,7 @@ class ParticipacaoTest extends TesteDeIntegracao {
 
     @Test
     void excluirPersonagemRemoveParticipacoes() throws Exception {
-        mvc.perform(delete("/api/personagens/PER-0004")).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/personagens/PER-0004").with(curador())).andExpect(status().isNoContent());
 
         mvc.perform(get("/api/eventos/EVE-0001/participantes"))
             .andExpect(jsonPath("$", hasSize(1)))
@@ -178,6 +178,8 @@ class ParticipacaoTest extends TesteDeIntegracao {
     void bancoComPersonagensESemEventosRecebeEventos() {
         neo4j.query("MATCH (n) WHERE n:Evento OR n:CargaInicial DETACH DELETE n").run();
 
-        assertThat(cargaInicial.carregarSeVazio()).isEqualTo(new CargaInicial.Resultado(0, 4, 6));
+        /* Sem marcadores, as relações gerais também são revistas: só HOUVE_A (Inglaterra → Bosworth),
+           apagada junto com o evento, volta; as outras 12 já existiam e o MERGE não as duplica. */
+        assertThat(cargaInicial.carregarSeVazio()).isEqualTo(new CargaInicial.Resultado(0, 4, 6, 0, 1));
     }
 }

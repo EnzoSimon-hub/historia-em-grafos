@@ -6,3 +6,6 @@ servidor/db.json
 
 # Saída de build da API (Etapa 06).
 api/target/
+
+# Senha do curador e chave dos tokens (Etapa 08): ficam só na máquina.
+api/config/local.properties

@@ -25,7 +25,7 @@ class CriacaoPersonagemTest extends TesteDeIntegracao {
     PersonagemRepository repository;
 
     private ResultActions postar(String json) throws Exception {
-        return mvc.perform(post("/api/personagens").contentType(MediaType.APPLICATION_JSON).content(json));
+        return mvc.perform(post("/api/personagens").with(curador()).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     /* A criação grava com CREATE: id repetido viola a restrição única em vez de
@@ -142,7 +142,7 @@ class CriacaoPersonagemTest extends TesteDeIntegracao {
 
     @Test
     void contentTypeErradoDevolve415() throws Exception {
-        mvc.perform(post("/api/personagens").contentType(MediaType.TEXT_PLAIN).content("Jaime I"))
+        mvc.perform(post("/api/personagens").with(curador()).contentType(MediaType.TEXT_PLAIN).content("Jaime I"))
             .andExpect(status().isUnsupportedMediaType())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
             .andExpect(jsonPath("$.title").value("Tipo de conteúdo não suportado"))

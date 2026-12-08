@@ -20,11 +20,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class EventoTest extends TesteDeIntegracao {
 
     private ResultActions postar(String json) throws Exception {
-        return mvc.perform(post("/api/eventos").contentType(MediaType.APPLICATION_JSON).content(json));
+        return mvc.perform(post("/api/eventos").with(curador()).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     private ResultActions alterar(String id, String json) throws Exception {
-        return mvc.perform(put("/api/eventos/" + id).contentType(MediaType.APPLICATION_JSON).content(json));
+        return mvc.perform(put("/api/eventos/" + id).with(curador()).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     @Test
@@ -117,8 +117,8 @@ class EventoTest extends TesteDeIntegracao {
 
     @Test
     void removeEvento() throws Exception {
-        mvc.perform(delete("/api/eventos/EVE-0004")).andExpect(status().isNoContent());
+        mvc.perform(delete("/api/eventos/EVE-0004").with(curador())).andExpect(status().isNoContent());
         mvc.perform(get("/api/eventos/EVE-0004")).andExpect(status().isNotFound());
-        mvc.perform(delete("/api/eventos/EVE-0004")).andExpect(status().isNotFound());
+        mvc.perform(delete("/api/eventos/EVE-0004").with(curador())).andExpect(status().isNotFound());
     }
 }

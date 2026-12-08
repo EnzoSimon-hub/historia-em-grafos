@@ -15,6 +15,19 @@ public class RecursoNaoEncontradoException extends RuntimeException {
         return new RecursoNaoEncontradoException("Não existe evento com id " + id + ".");
     }
 
+    public static RecursoNaoEncontradoException local(String id) {
+        return new RecursoNaoEncontradoException("Não existe local com id " + id + ".");
+    }
+
+    public static RecursoNaoEncontradoException entidade(String id) {
+        return new RecursoNaoEncontradoException("Não existe entidade com id " + id + ".");
+    }
+
+    public static RecursoNaoEncontradoException relacao(String origem, String tipo, String destino) {
+        return new RecursoNaoEncontradoException(
+                "Não existe a relação " + origem + " -[" + tipo + "]-> " + destino + ".");
+    }
+
     public static RecursoNaoEncontradoException participacao(String personagemId, String eventoId) {
         return new RecursoNaoEncontradoException(
                 "O personagem " + personagemId + " não participa do evento " + eventoId + ".");

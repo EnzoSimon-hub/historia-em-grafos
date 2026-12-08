@@ -23,7 +23,7 @@ class AlteracaoExclusaoPersonagemTest extends TesteDeIntegracao {
     PersonagemRepository repository;
 
     private ResultActions alterar(String id, String json) throws Exception {
-        return mvc.perform(put("/api/personagens/" + id).contentType(MediaType.APPLICATION_JSON).content(json));
+        return mvc.perform(put("/api/personagens/" + id).with(curador()).contentType(MediaType.APPLICATION_JSON).content(json));
     }
 
     @Test
@@ -77,7 +77,7 @@ class AlteracaoExclusaoPersonagemTest extends TesteDeIntegracao {
 
     @Test
     void removePersonagem() throws Exception {
-        mvc.perform(delete("/api/personagens/PER-0004"))
+        mvc.perform(delete("/api/personagens/PER-0004").with(curador()))
             .andExpect(status().isNoContent())
             .andExpect(content().string(""));
 
@@ -87,7 +87,7 @@ class AlteracaoExclusaoPersonagemTest extends TesteDeIntegracao {
 
     @Test
     void removerInexistenteDevolve404() throws Exception {
-        mvc.perform(delete("/api/personagens/PER-9999"))
+        mvc.perform(delete("/api/personagens/PER-9999").with(curador()))
             .andExpect(status().isNotFound())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
             .andExpect(jsonPath("$.detail").value("Não existe personagem com id PER-9999."));
@@ -95,7 +95,7 @@ class AlteracaoExclusaoPersonagemTest extends TesteDeIntegracao {
 
     @Test
     void metodoNaoSuportadoDevolve405() throws Exception {
-        mvc.perform(delete("/api/personagens"))
+        mvc.perform(delete("/api/personagens").with(curador()))
             .andExpect(status().isMethodNotAllowed())
             .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
             .andExpect(jsonPath("$.title").value("Método não permitido"))

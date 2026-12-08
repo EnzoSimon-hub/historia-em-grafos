@@ -1,49 +1,224 @@
 {
   "info": {
-    "name": "História em Grafos — API (Etapas 06 e 07)",
-    "description": "Requisições de exemplo da API REST: personagens (Etapa 06), eventos e participações (Etapa 07). Rode em ordem (Run collection): os POSTs guardam os ids criados em {{idCriado}} e {{idEvento}}, usados pelas requisições seguintes; ao final o acervo volta ao estado inicial. Pré-requisito: Neo4j (docker compose up -d --wait) e API (mvnw spring-boot:run) ligados.",
+    "name": "História em Grafos — API",
+    "description": "Requisições de exemplo da API REST: personagens (Etapa 06), eventos e participações (Etapa 07), login do curador, locais, relações e grafo (Etapa 08). Rode em ordem (Run collection): a pasta \"0. Sessão\" faz o login e guarda o token em {{token}}, enviado em todas as requisições (Authorization: Bearer); os POSTs guardam os ids criados em {{idCriado}}, {{idEvento}} e {{idLocal}}, usados pelas requisições seguintes; ao final o acervo volta ao estado inicial. Antes de rodar, troque as variáveis usuario e senha pelas de api/config/local.properties (ou passe --env-var no newman). Pré-requisito: Neo4j (docker compose up -d --wait) e API (mvnw spring-boot:run) ligados.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
+  },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "idCriado", "value": "" },
-    { "key": "idEvento", "value": "" }
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "usuario",
+      "value": "curador"
+    },
+    {
+      "key": "senha",
+      "value": "troque-pela-senha-do-local.properties"
+    },
+    {
+      "key": "token",
+      "value": ""
+    },
+    {
+      "key": "idCriado",
+      "value": ""
+    },
+    {
+      "key": "idEvento",
+      "value": ""
+    },
+    {
+      "key": "idLocal",
+      "value": ""
+    }
   ],
   "item": [
+    {
+      "name": "0. Sessão",
+      "item": [
+        {
+          "name": "Entrar com senha errada (401)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{usuario}}\",\n  \"senha\": \"senha-errada\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Usuário ou senha incorretos.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Escrever sem token (401)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Bolena\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
+                  "pm.test('cabeçalho WWW-Authenticate', () => pm.response.to.have.header('WWW-Authenticate', 'Bearer'));",
+                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Entre como curador para alterar o acervo.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrar como curador",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{usuario}}\",\n  \"senha\": \"{{senha}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('token e validade', () => { const s = pm.response.json(); pm.expect(s.token).to.be.a('string').and.not.empty; pm.expect(s.expiraEm).to.be.a('string'); });",
+                  "pm.collectionVariables.set('token', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "1. Consulta",
       "item": [
         {
           "name": "Listar personagens",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('devolve uma lista', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('devolve uma lista', () => pm.expect(pm.response.json()).to.be.an('array').that.is.not.empty);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Filtrar por nome",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens?nome=henrique" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('só nomes com o termo', () => pm.response.json().forEach(p => pm.expect(p.nome.toLowerCase()).to.include('henrique')));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens?nome=henrique"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('só nomes com o termo', () => pm.response.json().forEach(p => pm.expect(p.nome.toLowerCase()).to.include('henrique')));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Buscar por id",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens/PER-0002" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('é Henrique VIII', () => pm.expect(pm.response.json().nome).to.eql('Henrique VIII'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens/PER-0002"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('é Henrique VIII', () => pm.expect(pm.response.json().nome).to.eql('Henrique VIII'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Buscar id inexistente (404)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens/PER-9999" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
-            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Recurso não encontrado'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens/PER-9999"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Recurso não encontrado'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -55,53 +230,113 @@
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/personagens",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Jaime I\",\n  \"dinastia\": \"Casa Stuart\",\n  \"nascimento\": 1566,\n  \"morte\": 1625,\n  \"regiao\": \"Escócia\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Jaime I\",\n  \"dinastia\": \"Casa Stuart\",\n  \"nascimento\": 1566,\n  \"morte\": 1625,\n  \"regiao\": \"Escócia\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('201 Created', () => pm.response.to.have.status(201));",
-            "pm.test('cabeçalho Location', () => pm.response.to.have.header('Location'));",
-            "pm.collectionVariables.set('idCriado', pm.response.json().id);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('cabeçalho Location', () => pm.response.to.have.header('Location'));",
+                  "pm.collectionVariables.set('idCriado', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Criar com dados inválidos (400)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/personagens",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"   \",\n  \"nascimento\": 1600,\n  \"morte\": 1500\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"   \",\n  \"nascimento\": 1600,\n  \"morte\": 1500\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
-            "pm.test('lista os campos', () => pm.expect(pm.response.json().erros.map(e => e.campo)).to.eql(['nome', 'morte']));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('lista os campos', () => pm.expect(pm.response.json().erros.map(e => e.campo)).to.eql(['nome', 'morte']));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Criar com JSON malformado (400)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/personagens",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\"nome\": " }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"nome\": "
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
-            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Corpo da requisição inválido'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Corpo da requisição inválido'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Criar com Content-Type errado (415)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/personagens",
-            "header": [{ "key": "Content-Type", "value": "text/plain" }],
-            "body": { "mode": "raw", "raw": "Jaime I" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "text/plain"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "Jaime I"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('415 Unsupported Media Type', () => pm.response.to.have.status(415));",
-            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Tipo de conteúdo não suportado'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('415 Unsupported Media Type', () => pm.response.to.have.status(415));",
+                  "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Tipo de conteúdo não suportado'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -113,25 +348,55 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/personagens/{{idCriado}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Jaime VI e I\",\n  \"dinastia\": \"Casa Stuart\",\n  \"nascimento\": 1566,\n  \"morte\": 1625,\n  \"regiao\": \"Escócia\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Jaime VI e I\",\n  \"dinastia\": \"Casa Stuart\",\n  \"nascimento\": 1566,\n  \"morte\": 1625,\n  \"regiao\": \"Escócia\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('nome alterado', () => pm.expect(pm.response.json().nome).to.eql('Jaime VI e I'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nome alterado', () => pm.expect(pm.response.json().nome).to.eql('Jaime VI e I'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Alterar id inexistente (404)",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/personagens/PER-9999",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Ninguém\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ninguém\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -140,25 +405,55 @@
       "item": [
         {
           "name": "Excluir personagem criado",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens/{{idCriado}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
-          ] } }]
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/personagens/{{idCriado}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Excluir de novo (404)",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens/{{idCriado}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
-          ] } }]
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/personagens/{{idCriado}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Método não suportado na coleção (405)",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('405 Method Not Allowed', () => pm.response.to.have.status(405));",
-            "pm.test('cabeçalho Allow', () => pm.response.to.have.header('Allow'));"
-          ] } }]
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/personagens"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('405 Method Not Allowed', () => pm.response.to.have.status(405));",
+                  "pm.test('cabeçalho Allow', () => pm.response.to.have.header('Allow'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -167,60 +462,125 @@
       "item": [
         {
           "name": "Listar eventos",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/eventos" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('ordenados por nome', () => { const nomes = pm.response.json().map(e => e.nome); pm.expect(nomes).to.eql([...nomes].sort((a, b) => a.localeCompare(b))); });"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/eventos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('ordenados por nome', () => { const nomes = pm.response.json().map(e => e.nome); pm.expect(nomes).to.eql([...nomes].sort((a, b) => a.localeCompare(b))); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Buscar evento por id",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/eventos/EVE-0001" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('é a Batalha de Bosworth', () => pm.expect(pm.response.json().nome).to.eql('Batalha de Bosworth'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/eventos/EVE-0001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('é a Batalha de Bosworth', () => pm.expect(pm.response.json().nome).to.eql('Batalha de Bosworth'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Criar evento",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/eventos",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Guerra das Rosas\",\n  \"data\": \"1455-1487\",\n  \"descricao\": \"Disputa pelo trono inglês entre as casas de Lancaster e York.\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Guerra das Rosas\",\n  \"data\": \"1455-1487\",\n  \"descricao\": \"Disputa pelo trono inglês entre as casas de Lancaster e York.\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('201 Created', () => pm.response.to.have.status(201));",
-            "pm.test('cabeçalho Location', () => pm.expect(pm.response.headers.get('Location')).to.eql('/api/eventos/' + pm.response.json().id));",
-            "pm.collectionVariables.set('idEvento', pm.response.json().id);"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('cabeçalho Location', () => pm.expect(pm.response.headers.get('Location')).to.eql('/api/eventos/' + pm.response.json().id));",
+                  "pm.collectionVariables.set('idEvento', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Criar evento inválido (400)",
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/eventos",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"\",\n  \"data\": \"entre o fim do século XV e o começo do século XVI\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"\",\n  \"data\": \"entre o fim do século XV e o começo do século XVI\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
-            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Dados inválidos'));",
-            "pm.test('lista os campos', () => pm.expect(pm.response.json().erros.map(e => e.campo)).to.eql(['nome', 'data']));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Dados inválidos'));",
+                  "pm.test('lista os campos', () => pm.expect(pm.response.json().erros.map(e => e.campo)).to.eql(['nome', 'data']));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Alterar evento criado",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/eventos/{{idEvento}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"nome\": \"Guerra das Duas Rosas\",\n  \"data\": \"1455-1487\",\n  \"descricao\": \"Disputa pelo trono inglês entre as casas de Lancaster e York.\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Guerra das Duas Rosas\",\n  \"data\": \"1455-1487\",\n  \"descricao\": \"Disputa pelo trono inglês entre as casas de Lancaster e York.\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('nome alterado', () => pm.expect(pm.response.json().nome).to.eql('Guerra das Duas Rosas'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nome alterado', () => pm.expect(pm.response.json().nome).to.eql('Guerra das Duas Rosas'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -232,79 +592,174 @@
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"descricao\": \"Encerrou a guerra ao vencer em Bosworth.\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Encerrou a guerra ao vencer em Bosworth.\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('201 Created', () => pm.response.to.have.status(201));",
-            "pm.test('cabeçalho Location', () => pm.response.to.have.header('Location'));",
-            "pm.test('devolve o evento e a descrição', () => { const r = pm.response.json(); pm.expect(r.evento.id).to.eql(pm.collectionVariables.get('idEvento')); pm.expect(r.descricao).to.eql('Encerrou a guerra ao vencer em Bosworth.'); });"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('cabeçalho Location', () => pm.response.to.have.header('Location'));",
+                  "pm.test('devolve o evento e a descrição', () => { const r = pm.response.json(); pm.expect(r.evento.id).to.eql(pm.collectionVariables.get('idEvento')); pm.expect(r.descricao).to.eql('Encerrou a guerra ao vencer em Bosworth.'); });"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Consultar a participação (endereço do Location)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('mesma descrição gravada', () => pm.expect(pm.response.json().descricao).to.eql('Encerrou a guerra ao vencer em Bosworth.'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('mesma descrição gravada', () => pm.expect(pm.response.json().descricao).to.eql('Encerrou a guerra ao vencer em Bosworth.'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Vincular de novo (atualiza, 200)",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"descricao\": \"Último vencedor da guerra.\"\n}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"descricao\": \"Último vencedor da guerra.\"\n}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('descrição atualizada', () => pm.expect(pm.response.json().descricao).to.eql('Último vencedor da guerra.'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('descrição atualizada', () => pm.expect(pm.response.json().descricao).to.eql('Último vencedor da guerra.'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Eventos do personagem",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens/PER-0001/eventos" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('inclui o evento uma única vez', () => pm.expect(pm.response.json().filter(p => p.evento.id === pm.collectionVariables.get('idEvento'))).to.have.lengthOf(1));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens/PER-0001/eventos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('inclui o evento uma única vez', () => pm.expect(pm.response.json().filter(p => p.evento.id === pm.collectionVariables.get('idEvento'))).to.have.lengthOf(1));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Participantes do evento",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/eventos/{{idEvento}}/participantes" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('Henrique VII participou', () => pm.expect(pm.response.json().map(p => p.personagem.id)).to.include('PER-0001'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/eventos/{{idEvento}}/participantes"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('Henrique VII participou', () => pm.expect(pm.response.json().map(p => p.personagem.id)).to.include('PER-0001'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Vincular a evento inexistente (404)",
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/EVE-9999",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{}" }
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}"
+            }
           },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
-            "pm.test('erro padronizado', () => pm.expect(pm.response.json().detail).to.eql('Não existe evento com id EVE-9999.'));"
-          ] } }]
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('erro padronizado', () => pm.expect(pm.response.json().detail).to.eql('Não existe evento com id EVE-9999.'));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Desvincular",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
-          ] } }]
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Desvincular de novo (404)",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
-            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Recurso não encontrado'));"
-          ] } }]
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/personagens/PER-0001/eventos/{{idEvento}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Recurso não encontrado'));"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
@@ -313,33 +768,398 @@
       "item": [
         {
           "name": "Vincular outra vez",
-          "request": { "method": "PUT", "url": "{{baseUrl}}/api/personagens/PER-0002/eventos/{{idEvento}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('201 Created (sem corpo)', () => pm.response.to.have.status(201));"
-          ] } }]
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/personagens/PER-0002/eventos/{{idEvento}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created (sem corpo)', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Excluir evento criado",
-          "request": { "method": "DELETE", "url": "{{baseUrl}}/api/eventos/{{idEvento}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('204 No Content', () => pm.response.to.have.status(204));"
-          ] } }]
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/eventos/{{idEvento}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Participação saiu junto",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/personagens/PER-0002/eventos" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('200 OK', () => pm.response.to.have.status(200));",
-            "pm.test('evento excluído não aparece', () => pm.expect(pm.response.json().map(p => p.evento.id)).to.not.include(pm.collectionVariables.get('idEvento')));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens/PER-0002/eventos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('evento excluído não aparece', () => pm.expect(pm.response.json().map(p => p.evento.id)).to.not.include(pm.collectionVariables.get('idEvento')));"
+                ]
+              }
+            }
+          ]
         },
         {
           "name": "Buscar evento excluído (404)",
-          "request": { "method": "GET", "url": "{{baseUrl}}/api/eventos/{{idEvento}}" },
-          "event": [{ "listen": "test", "script": { "exec": [
-            "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
-            "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Recurso não encontrado'));"
-          ] } }]
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/eventos/{{idEvento}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+                  "pm.test('erro padronizado', () => pm.expect(pm.response.json().title).to.eql('Recurso não encontrado'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "8. Locais",
+      "item": [
+        {
+          "name": "Listar locais",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/locais"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('lista com nome e tipo', () => { const l = pm.response.json(); pm.expect(l).to.be.an('array').that.is.not.empty; pm.expect(l[0]).to.have.keys('id', 'nome', 'tipo', 'descricao'); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar local",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/locais",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Londres\",\n  \"tipo\": \"Cidade\",\n  \"descricao\": \"Capital do reino da Inglaterra.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('cabeçalho Location', () => pm.response.to.have.header('Location'));",
+                  "pm.collectionVariables.set('idLocal', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar local inválido (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/locais",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \" \"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('campo nome', () => pm.expect(pm.response.json().erros[0].campo).to.eql('nome'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Alterar local criado",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/locais/{{idLocal}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Cidade de Londres\",\n  \"tipo\": \"Cidade\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nome novo', () => pm.expect(pm.response.json().nome).to.eql('Cidade de Londres'));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "9. Relações",
+      "item": [
+        {
+          "name": "Catálogo de tipos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/relacoes/tipos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('15 tipos', () => pm.expect(pm.response.json()).to.have.lengthOf(15));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relações de Henrique VII",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/relacoes?entidade=PER-0001"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('é pai de Henrique VIII', () => pm.expect(pm.response.json().some(r => r.tipo === 'PAI_DE' && r.destino.id === 'PER-0002')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vincular personagem ao local",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/relacoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origem\": \"PER-0003\",\n  \"tipo\": \"VIVEU_EM\",\n  \"destino\": \"{{idLocal}}\",\n  \"descricao\": \"A corte ficava em Londres.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('destino é Local', () => pm.expect(pm.response.json().destino.entidade).to.eql('Local'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Vincular de novo (atualiza, 200)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/relacoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origem\": \"PER-0003\",\n  \"tipo\": \"VIVEU_EM\",\n  \"destino\": \"{{idLocal}}\",\n  \"descricao\": \"Viveu no palácio de Whitehall.\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('descrição nova', () => pm.expect(pm.response.json().descricao).to.eql('Viveu no palácio de Whitehall.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Par fora do catálogo (400)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/relacoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"origem\": \"EVE-0001\",\n  \"tipo\": \"NASCEU_EM\",\n  \"destino\": \"{{idLocal}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('explica o par aceito', () => pm.expect(pm.response.json().erros[0].mensagem).to.include('NASCEU_EM liga Personagem → Local'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desvincular",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/relacoes?origem=PER-0003&tipo=VIVEU_EM&destino={{idLocal}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desvincular de novo (404)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/relacoes?origem=PER-0003&tipo=VIVEU_EM&destino={{idLocal}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "10. Grafo",
+      "item": [
+        {
+          "name": "Grafo completo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grafo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('nós e arestas', () => { const g = pm.response.json(); pm.expect(g.nos).to.be.an('array').that.is.not.empty; pm.expect(g.arestas).to.be.an('array').that.is.not.empty; });",
+                  "pm.test('local criado aparece', () => pm.expect(pm.response.json().nos.some(n => n.id === pm.collectionVariables.get('idLocal') && n.entidade === 'Local')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Excluir local criado",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/locais/{{idLocal}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('204 No Content', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Local excluído saiu do grafo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/grafo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('não aparece mais', () => pm.expect(pm.response.json().nos.some(n => n.id === pm.collectionVariables.get('idLocal'))).to.be.false);"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

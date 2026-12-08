@@ -5,6 +5,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessResourceFailureException;
 import org.springframework.dao.DataIntegrityViolationException;
+import br.historiaemgrafos.api.seguranca.CredenciaisInvalidasException;
+import br.historiaemgrafos.api.seguranca.PortaoDeAcesso;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
@@ -41,6 +43,14 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         ProblemDetail corpo = corpo(HttpStatus.BAD_REQUEST, "Dados inválidos", ex.getMessage(), request);
         corpo.setProperty("erros", ex.getErros());
         return ResponseEntity.badRequest().body(corpo);
+    }
+
+    /** Login com usuário ou senha errados (Etapa 08). Mesmo formato do 401 do PortaoDeAcesso. */
+    @ExceptionHandler(CredenciaisInvalidasException.class)
+    public ResponseEntity<Object> credenciaisInvalidas(CredenciaisInvalidasException ex, WebRequest request) {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set(HttpHeaders.WWW_AUTHENTICATE, "Bearer");
+        return problema(HttpStatus.UNAUTHORIZED, PortaoDeAcesso.TITULO, ex.getMessage(), headers, request);
     }
 
     /** Neo4j desligado ou inacessível: o problema é temporário e não é do cliente. */

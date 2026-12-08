@@ -77,7 +77,7 @@ class ConsultaPersonagemTest extends TesteDeIntegracao {
 
     @Test
     void cargaInicialNaoDuplicaComBancoPreenchido() throws Exception {
-        assertThat(cargaInicial.carregarSeVazio()).isEqualTo(new CargaInicial.Resultado(0, 0, 0));
+        assertThat(cargaInicial.carregarSeVazio()).isEqualTo(new CargaInicial.Resultado(0, 0, 0, 0, 0));
 
         mvc.perform(get("/api/personagens"))
             .andExpect(jsonPath("$", hasSize(6)));

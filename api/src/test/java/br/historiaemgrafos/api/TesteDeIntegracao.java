@@ -8,6 +8,8 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import br.historiaemgrafos.api.seguranca.ServicoDeTokens;
 import org.testcontainers.neo4j.Neo4jContainer;
 
 /**
@@ -18,7 +20,12 @@ import org.testcontainers.neo4j.Neo4jContainer;
  * Testcontainers ao final). Com @Container, ele pararia ao fim da primeira classe
  * de teste, enquanto o Spring reaproveitaria o contexto apontando para a porta antiga.
  */
-@SpringBootTest
+/* Credencial e chave próprias dos testes: não dependem do api/config/local.properties da máquina. */
+@SpringBootTest(properties = {
+        "curador.usuario=curador",
+        "curador.senha=senha-de-teste",
+        "token.chave=" + TesteDeIntegracao.CHAVE_DE_TESTE
+})
 @AutoConfigureMockMvc
 public abstract class TesteDeIntegracao {
 
@@ -37,6 +44,25 @@ public abstract class TesteDeIntegracao {
 
     @Autowired
     protected CargaInicial cargaInicial;
+
+    @Autowired
+    protected ServicoDeTokens tokens;
+
+    /** Chave de assinatura dos testes (a mesma passada em token.chave acima). */
+    protected static final String CHAVE_DE_TESTE = "chave-de-teste-com-mais-de-32-caracteres";
+
+    /** Requisição feita pelo curador logado: Authorization: Bearer com um token válido. */
+    protected RequestPostProcessor curador() {
+        return autorizacao("Bearer " + tokens.emitir("curador").token());
+    }
+
+    /** Põe qualquer valor no cabeçalho Authorization (para testar valores errados). */
+    protected static RequestPostProcessor autorizacao(String valor) {
+        return requisicao -> {
+            requisicao.addHeader("Authorization", valor);
+            return requisicao;
+        };
+    }
 
     /** Cada teste começa com o acervo de exemplo intacto: apaga tudo (nós e arestas) e recarrega. */
     @BeforeEach
