@@ -1,0 +1,131 @@
+/*
+ * Validação no navegador, com as MESMAS regras e mensagens da API
+ * (PersonagemEntrada, ValidadorPersonagem, EventoEntrada, LocalEntrada, RelacaoEntrada, SessaoEntrada).
+ * Serve para avisar antes de enviar; a API continua validando de novo, e os
+ * erros 400 dela aparecem nos mesmos campos.
+ *
+ * Os valores chegam como texto, do jeito que estão nos campos do formulário.
+ */
+
+export const ANO_MINIMO = -3000;
+const OBRIGATORIO = 'é obrigatório';
+
+const aparar = (texto) => (texto ?? '').trim();
+const opcional = (texto) => aparar(texto) || null;
+
+function validarNome(valor, erros) {
+  const nome = aparar(valor);
+  if (!nome) erros.nome = OBRIGATORIO;
+  else if (nome.length < 2 || nome.length > 120) erros.nome = 'deve ter entre 2 e 120 caracteres';
+}
+
+function validarTamanho(campo, valor, maximo, erros) {
+  if (aparar(valor).length > maximo) erros[campo] = `deve ter no máximo ${maximo} caracteres`;
+}
+
+/** Ano vazio é aceito (data desconhecida); senão, inteiro entre -3000 e o ano atual. */
+function validarAno(campo, valor, anoAtual, erros) {
+  const texto = aparar(valor);
+  if (!texto) return null;
+  if (!/^-?\d+$/.test(texto)) {
+    erros[campo] = 'deve ser um número inteiro';
+    return null;
+  }
+  const ano = Number(texto);
+  if (ano < ANO_MINIMO || ano > anoAtual) {
+    erros[campo] = `deve estar entre ${ANO_MINIMO} e ${anoAtual}`;
+    return null;
+  }
+  return ano;
+}
+
+export function validarPersonagem(valores, anoAtual = new Date().getFullYear()) {
+  const erros = {};
+  validarNome(valores.nome, erros);
+  validarTamanho('dinastia', valores.dinastia, 80, erros);
+  validarTamanho('regiao', valores.regiao, 80, erros);
+  const nascimento = validarAno('nascimento', valores.nascimento, anoAtual, erros);
+  const morte = validarAno('morte', valores.morte, anoAtual, erros);
+  if (nascimento !== null && morte !== null && morte < nascimento) {
+    erros.morte = 'não pode ser anterior ao nascimento';
+  }
+  return erros;
+}
+
+export function validarEvento(valores) {
+  const erros = {};
+  validarNome(valores.nome, erros);
+  validarTamanho('data', valores.data, 40, erros);
+  validarTamanho('descricao', valores.descricao, 500, erros);
+  return erros;
+}
+
+/** Nova relação: origem, tipo e destino obrigatórios; descrição até 300 caracteres. */
+export function validarRelacao(valores) {
+  const erros = {};
+  for (const campo of ['origem', 'tipo', 'destino']) {
+    if (!aparar(valores[campo])) erros[campo] = OBRIGATORIO;
+  }
+  validarTamanho('descricao', valores.descricao, 300, erros);
+  return erros;
+}
+
+/** Texto do formulário → corpo JSON aceito pela API. */
+export function paraEntradaPersonagem(valores) {
+  const ano = (texto) => (aparar(texto) ? Number(aparar(texto)) : null);
+  return {
+    nome: aparar(valores.nome),
+    dinastia: opcional(valores.dinastia),
+    regiao: opcional(valores.regiao),
+    nascimento: ano(valores.nascimento),
+    morte: ano(valores.morte)
+  };
+}
+
+/** Personagem vindo da API → texto para preencher o formulário de edição. */
+export function valoresDoPersonagem(personagem) {
+  const texto = (valor) => (valor === null || valor === undefined ? '' : String(valor));
+  return {
+    nome: texto(personagem.nome),
+    dinastia: texto(personagem.dinastia),
+    regiao: texto(personagem.regiao),
+    nascimento: texto(personagem.nascimento),
+    morte: texto(personagem.morte)
+  };
+}
+
+export function paraEntradaEvento(valores) {
+  return { nome: aparar(valores.nome), data: opcional(valores.data), descricao: opcional(valores.descricao) };
+}
+
+export function valoresDoEvento(evento) {
+  return { nome: evento.nome ?? '', data: evento.data ?? '', descricao: evento.descricao ?? '' };
+}
+
+/** Login do curador: os dois campos são obrigatórios. */
+export function validarLogin(valores) {
+  const erros = {};
+  if (!aparar(valores.usuario)) erros.usuario = OBRIGATORIO;
+  if (!aparar(valores.senha)) erros.senha = OBRIGATORIO;
+  return erros;
+}
+
+export function validarLocal(valores) {
+  const erros = {};
+  validarNome(valores.nome, erros);
+  validarTamanho('tipo', valores.tipo, 40, erros);
+  validarTamanho('descricao', valores.descricao, 500, erros);
+  return erros;
+}
+
+export function paraEntradaLocal(valores) {
+  return { nome: aparar(valores.nome), tipo: opcional(valores.tipo), descricao: opcional(valores.descricao) };
+}
+
+export function valoresDoLocal(local) {
+  return { nome: local.nome ?? '', tipo: local.tipo ?? '', descricao: local.descricao ?? '' };
+}
+
+export function paraEntradaRelacao(valores) {
+  return { origem: valores.origem, tipo: valores.tipo, destino: valores.destino, descricao: opcional(valores.descricao) };
+}
