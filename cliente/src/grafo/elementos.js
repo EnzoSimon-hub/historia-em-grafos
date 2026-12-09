@@ -1,15 +1,16 @@
 /*
- * Grafo da API → elementos do Cytoscape. Função pura (sem tela), por isso
- * testada sozinha. Decide a aparência de cada nó; desenho, zoom, arraste e
- * posições finais ficam com a biblioteca (componentes/Grafo.jsx).
+ * Grafo da API → nós e arestas da vis-network. Função pura (sem tela), por
+ * isso testada sozinha. Decide a aparência de cada nó; desenho, física, zoom
+ * e arraste ficam com a biblioteca (componentes/Grafo.jsx).
  *
  *   { nos: [{ id, entidade, nome, atributos }], arestas: [{ origem, tipo, destino, descricao }] }
- *     → [{ group: 'nodes', data, position }, …, { group: 'edges', data }, …]
+ *     → { nos: [{ id, label, shape, color, … }], arestas: [{ id, from, to, label, … }] }
  *
- * Mesmas regras do grafo das Etapas 02–05 (web/assets/js/grafo.js).
+ * Formas da proposta (seção 7.3): personagem = caixa na cor da dinastia,
+ * evento = círculo laranja, local = elipse verde.
  */
 
-/* As cores do estilo.css: o Cytoscape desenha em <canvas> e não lê CSS. */
+/* As cores do estilo.css: a vis-network desenha em <canvas> e não lê CSS. */
 export const CORES = {
   'Casa Tudor': '#c9a84c',
   'Casa York': '#6a8acc',
@@ -20,9 +21,9 @@ export const CORES = {
   Local: '#4a8a5c'
 };
 
-/* Tamanho aproximado do texto: a forma do nó é calculada para caber o rótulo. */
-const LARGURA_DO_CARACTERE = 7;
-const ALTURA_DA_LINHA = 16;
+const FUNDO = '#16162a';
+const FUNDO_DESTACADO = '#24243f';
+const FORMA = { Personagem: 'box', Evento: 'circle', Local: 'ellipse' };
 
 /* "Maria, Rainha dos Escoceses" → ["Maria, Rainha dos", "Escoceses"]: linhas de até `limite`, sem cortar palavras. */
 function quebrarLinhas(texto, limite) {
@@ -57,38 +58,38 @@ function corDoNo({ entidade, atributos = {} }) {
   return CORES[entidade];
 }
 
-/* Posição inicial numa elipse, na ordem da API (personagens, eventos, locais): o layout parte daqui. */
-function posicaoInicial(i, total) {
-  const angulo = -Math.PI / 2 + i * ((2 * Math.PI) / total);
-  return { x: 400 * Math.cos(angulo), y: 260 * Math.sin(angulo) };
-}
-
-function montarNo(no, i, total) {
-  const linhas = linhasDoNo(no);
-  const maisLonga = Math.max(...linhas.map((linha) => linha.length));
-  let largura = maisLonga * LARGURA_DO_CARACTERE + 24;
-  let altura = linhas.length * ALTURA_DA_LINHA + 14;
-  if (no.entidade === 'Evento') largura = altura = Math.max(largura, altura) + 10; // círculo: diâmetro único
-  else if (no.entidade === 'Local') largura += 20; // a elipse perde espaço nas pontas
-
+function montarNo(no) {
+  const cor = corDoNo(no);
+  const destaque = { background: FUNDO_DESTACADO, border: cor };
   return {
-    group: 'nodes',
-    data: { id: no.id, entidade: no.entidade, nome: no.nome, rotulo: linhas.join('\n'), cor: corDoNo(no), largura, altura },
-    position: posicaoInicial(i, total)
+    id: no.id,
+    entidade: no.entidade,
+    nome: no.nome,
+    label: linhasDoNo(no).join('\n'),
+    shape: FORMA[no.entidade],
+    color: { background: FUNDO, border: cor, highlight: destaque, hover: destaque },
+    opacity: 1
   };
 }
 
-/** Elementos do Cytoscape; `ocultas` são espécies tiradas pelo filtro (as arestas delas saem junto). */
+/** Nós e arestas da vis-network; `ocultas` são espécies tiradas pelo filtro (as arestas delas saem junto). */
 export function paraElementos(grafo, ocultas = []) {
   const nos = grafo.nos.filter((no) => !ocultas.includes(no.entidade));
   const visiveis = new Set(nos.map((no) => no.id));
-  /* O Cytoscape quebra com aresta para nó inexistente: só entram as que têm as duas pontas na tela. */
+  /* Só entram as arestas com as duas pontas na tela: uma aresta solta não tem onde ser desenhada. */
   const arestas = grafo.arestas.filter((a) => visiveis.has(a.origem) && visiveis.has(a.destino));
-  return [
-    ...nos.map((no, i) => montarNo(no, i, nos.length)),
-    ...arestas.map(({ origem, tipo, destino, descricao }) => ({
-      group: 'edges',
-      data: { id: `${origem}|${tipo}|${destino}`, source: origem, target: destino, tipo, descricao }
+  return {
+    nos: nos.map(montarNo),
+    arestas: arestas.map(({ origem, tipo, destino, descricao }) => ({
+      id: `${origem}|${tipo}|${destino}`,
+      from: origem,
+      to: destino,
+      tipo,
+      descricao,
+      label: tipo,
+      arrows: 'to',
+      color: { opacity: 1 },
+      ...(descricao ? { title: descricao } : {})
     }))
-  ];
+  };
 }

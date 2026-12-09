@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { renderizarEm } from '../testes/renderizar';
 import { simularFetch } from '../testes/fetchFalso';
 import { GRAFO_DE_TESTE } from '../testes/acervo';
-import { instancias, ultimaInstancia } from '../testes/cytoscapeFalso';
+import { instancias, ultimaInstancia } from '../testes/visFalso';
 
-const idsDosNos = (cy) => cy.opcoes.elements.filter((e) => e.group === 'nodes').map((e) => e.data.id);
+const idsDosNos = (rede) => rede.dados.nodes.get().map((n) => n.id);
 const detalhes = () => screen.getByRole('complementary', { name: 'Detalhes' });
 
 async function abrir(caminho = '/grafo') {
@@ -17,12 +17,13 @@ async function abrir(caminho = '/grafo') {
 }
 
 describe('TelaGrafo', () => {
-  it('carrega o grafo da API, entrega os elementos ao Cytoscape e lista as relações em texto', async () => {
+  it('carrega o grafo da API, entrega nós e arestas à vis-network e lista as relações em texto', async () => {
     simularFetch({ 'GET /api/grafo': { corpo: GRAFO_DE_TESTE } });
     renderizarEm('/grafo');
     expect(screen.getByText('Carregando grafo…')).toBeInTheDocument();
     expect(await screen.findByText('Relações em texto (7)')).toBeInTheDocument();
-    await waitFor(() => expect(ultimaInstancia()?.opcoes.elements).toHaveLength(14));
+    await waitFor(() => expect(ultimaInstancia()?.dados.nodes.get()).toHaveLength(7));
+    expect(ultimaInstancia().dados.edges.get()).toHaveLength(7);
     expect(screen.getByText('Henrique VII LUTOU_CONTRA → Ricardo III')).toBeInTheDocument();
     expect(screen.getByText('Clique num nó ou numa aresta para ver os detalhes.')).toBeInTheDocument();
   });
@@ -49,7 +50,7 @@ describe('TelaGrafo', () => {
   it('tocar num nó mostra o resumo com link para a ficha; tocar no fundo limpa', async () => {
     simularFetch({ 'GET /api/grafo': { corpo: GRAFO_DE_TESTE } });
     await abrir();
-    act(() => ultimaInstancia().tocarNo({ id: 'PER-0001' }));
+    act(() => ultimaInstancia().tocarNo('PER-0001'));
     expect(within(detalhes()).getByRole('heading', { name: 'Henrique VII' })).toBeInTheDocument();
     expect(within(detalhes()).getByText('Casa Tudor')).toBeInTheDocument();
     expect(within(detalhes()).getByRole('link', { name: 'Abrir ficha' })).toHaveAttribute('href', '/personagens/PER-0001');
@@ -60,9 +61,32 @@ describe('TelaGrafo', () => {
   it('tocar numa aresta mostra tipo, pontas e descrição', async () => {
     simularFetch({ 'GET /api/grafo': { corpo: GRAFO_DE_TESTE } });
     await abrir();
-    act(() => ultimaInstancia().tocarAresta({ id: 'PER-0001|LUTOU_CONTRA|PER-0003', source: 'PER-0001', target: 'PER-0003', tipo: 'LUTOU_CONTRA', descricao: null }));
+    act(() => ultimaInstancia().tocarAresta('PER-0001|LUTOU_CONTRA|PER-0003'));
     expect(within(detalhes()).getByText('Henrique VII LUTOU_CONTRA → Ricardo III')).toBeInTheDocument();
     expect(within(detalhes()).getByText('Sem descrição.')).toBeInTheDocument();
+  });
+
+  it('o desenho tem física: forças entre os nós e semente fixa (sai igual a cada abertura)', async () => {
+    simularFetch({ 'GET /api/grafo': { corpo: GRAFO_DE_TESTE } });
+    await abrir();
+    const { physics, layout } = ultimaInstancia().opcoes;
+    expect(physics.enabled).not.toBe(false);
+    expect(physics.solver).toBe('forceAtlas2Based');
+    expect(layout.randomSeed).toEqual(expect.any(Number));
+  });
+
+  it('tocar num nó apaga quem não é vizinho; tocar no fundo acende tudo de novo', async () => {
+    simularFetch({ 'GET /api/grafo': { corpo: GRAFO_DE_TESTE } });
+    await abrir();
+    const rede = ultimaInstancia();
+    act(() => rede.tocarNo('PER-0003'));
+    expect(rede.dados.nodes.get('PER-0003').opacity).toBe(1);
+    expect(rede.dados.nodes.get('PER-0001').opacity).toBe(1);
+    expect(rede.dados.nodes.get('LOC-0002').opacity).toBeLessThan(1);
+    expect(rede.dados.edges.get('LOC-0001|CONTEM|LOC-0002').color.opacity).toBeLessThan(1);
+    act(() => rede.tocarFundo());
+    expect(rede.dados.nodes.get('LOC-0002').opacity).toBe(1);
+    expect(rede.dados.edges.get('LOC-0001|CONTEM|LOC-0002').color.opacity).toBe(1);
   });
 
   it('sair da página destrói o desenho', async () => {

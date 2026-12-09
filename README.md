@@ -90,7 +90,7 @@ Todas as escritas (`POST`, `PUT`, `DELETE`, exceto o login) exigem o token do cu
 
 ### Interface em React (Etapa 08)
 
-A interface final fica em `cliente/`: React 19 + Vite + React Router + Cytoscape.js, consumindo a
+A interface final fica em `cliente/`: React 19 + Vite + React Router + vis-network, consumindo a
 API acima. Com o banco e a API ligados (seção anterior), em outro terminal:
 
 ```bash
@@ -112,7 +112,7 @@ excluir e criar relações, clique em **Entrar** no cabeçalho e use o usuário 
 | `/painel` | números, tabela de entidades com busca e filtro; editar e excluir (curador) |
 | `/relacoes/nova` | criar uma relação com os tipos que o catálogo permite (curador) |
 
-Os testes (192, Vitest + Testing Library) rodam com `npm test` dentro de `cliente/`. Como os
+Os testes (194, Vitest + Testing Library) rodam com `npm test` dentro de `cliente/`. Como os
 componentes e o estado estão organizados está em [`docs/etapa-08.md`](docs/etapa-08.md).
 
 ### Front-end das Etapas 02 a 05 (registro)
@@ -167,7 +167,7 @@ As tecnologias podem ser ajustadas ao longo do semestre, mantida a coerência da
 | [`docs/etapa-05.md`](docs/etapa-05.md) | **Etapa 05 — Modularização e comunicação assíncrona.** Serviço simulado, módulos, consulta, envio, tratamento de carregamento, sucesso e erro, matriz de evidências, roteiro de teste e 13 capturas. |
 | [`docs/etapa-06.md`](docs/etapa-06.md) | **Etapa 06 — API REST da aplicação.** Arquitetura, endpoints, validações, códigos HTTP, formato único de erro, exemplos reais de requisição e resposta, instruções de execução, coleção Postman e 33 testes automatizados. |
 | [`docs/etapa-07.md`](docs/etapa-07.md) | **Etapa 07 — Persistência e CRUD com banco de dados.** Escolha do Neo4j, modelo do banco, entidades `Personagem` e `Evento`, relação `PARTICIPOU_DA`, criação do banco, separação entre API e banco, erros de persistência (409/503), exemplos CRUD com o Cypher equivalente, persistência entre reinicializações e 59 testes automatizados. |
-| [`docs/etapa-08.md`](docs/etapa-08.md) | **Etapa 08 — Aplicação com framework front-end.** O sistema completo em React: como o React organiza componentes (árvore, reutilização, comunicação) e estado (local, hooks próprios, Context + `useReducer`, URL), login do curador, grafo de conexões, consumo da API, carregamento e erros, formulários, atualização após o CRUD, as jornadas completas, 192 testes e 19 capturas. |
+| [`docs/etapa-08.md`](docs/etapa-08.md) | **Etapa 08 — Aplicação com framework front-end.** O sistema completo em React: como o React organiza componentes (árvore, reutilização, comunicação) e estado (local, hooks próprios, Context + `useReducer`, URL), login do curador, grafo de conexões, consumo da API, carregamento e erros, formulários, atualização após o CRUD, as jornadas completas, 194 testes e 19 capturas. |
 
 ---
 
@@ -178,14 +178,14 @@ historia-em-grafos/
 ├── README.md                          → este arquivo
 ├── package.json                       → comandos npm start e npm run restaurar (front + json-server)
 ├── docker-compose.yml                 → banco Neo4j da API (Etapa 06)
-├── cliente/                           → interface final — React 19 · Vite · React Router · Cytoscape.js (Etapa 08)
+├── cliente/                           → interface final — React 19 · Vite · React Router · vis-network (Etapa 08)
 │   ├── package.json, vite.config.js   → comandos npm run dev / build / test e proxy /api → 8080
 │   └── src/
 │       ├── api/                       → único lugar que chama a API (fetch, token e tratamento de erros)
 │       ├── hooks/                     → estado reutilizável: useRecurso, useEnvio, useFormulario
 │       ├── contexto/                  → estado compartilhado: avisos e sessão do curador (Context + useReducer)
 │       ├── dominio/                   → regras puras: rotas das entidades, contagens, conexões, catálogo
-│       ├── grafo/                     → conversão do grafo da API para os elementos do Cytoscape
+│       ├── grafo/                     → conversão do grafo da API para os nós e arestas da vis-network
 │       ├── componentes/               → peças reutilizáveis: formulários, conexões, grafo, login…
 │       ├── paginas/                   → telas: início, grafo, listas, fichas, edição, painel, nova relação
 │       ├── validacao/                 → regras dos formulários (as mesmas da API)

@@ -12,7 +12,7 @@
 
 | Exigência do enunciado | Onde é atendida |
 |---|---|
-| Interface final com framework/biblioteca moderna | **React 19** + Vite + React Router + Cytoscape.js, na pasta **`cliente/`** (itens 1 e 2) |
+| Interface final com framework/biblioteca moderna | **React 19** + Vite + React Router + vis-network, na pasta **`cliente/`** (itens 1 e 2) |
 | 1. Componentização | item 3.1: 14 telas (17 rotas) e 22 componentes reutilizáveis em `componentes/`, cada um num arquivo |
 | 2. Reutilização de componentes | item 3.2 |
 | 3. Comunicação entre componentes | item 3.3: props, callbacks, children, contexto e URL |
@@ -86,14 +86,13 @@ token vencido, a resposta é **401**.
   `useReducer`). Quando ele muda, o React redesenha só os componentes afetados.
 - **O ecossistema é pequeno, mas suficiente:** além do React, o projeto usa **React Router** (uma
   tela por endereço), **Vite** (servidor de desenvolvimento, proxy para a API e build) e
-  **Cytoscape.js** (desenho do grafo, a mesma biblioteca do site da Etapa 05). Não foram usadas
+  **vis-network** (desenho do grafo com física, a biblioteca prevista na proposta). Não foram usadas
   bibliotecas de estado (Redux, TanStack Query), para que carregamento, erro e atualização ficassem
   visíveis no próprio código.
-- **Duas trocas em relação à proposta (seção 9):** o grafo usa **Cytoscape.js** em vez de
-  vis-network, porque o site da Etapa 05 já desenhava o grafo com ele (mesmas cores, mesma legenda);
-  e o visual usa o **CSS próprio da Etapa 03** em vez de Tailwind, para que a interface final tenha a
-  mesma aparência das telas já entregues. O `localStorage` para a sessão, previsto na seção 9, foi
-  usado como descrito.
+- **Uma troca em relação à proposta (seção 9):** o visual usa o **CSS próprio da Etapa 03** em vez
+  de Tailwind, para que a interface final tenha a mesma aparência das telas já entregues. O resto da
+  seção 9 foi usado como descrito: React, Vite, `fetch`, **vis-network** para o grafo e
+  `localStorage` para a sessão.
 
 ---
 
@@ -112,7 +111,7 @@ cliente/src/
 ├── hooks/              ← estado reutilizável: useRecurso, useEnvio, useFormulario
 ├── contexto/           ← estado compartilhado: Avisos e Sessao
 ├── dominio/            ← regras puras: rota de cada entidade, contagens, conexões, catálogo
-├── grafo/              ← conversão do grafo da API para o formato do Cytoscape
+├── grafo/              ← conversão do grafo da API para o formato da vis-network
 ├── validacao/          ← regras dos formulários (as mesmas da API)
 ├── componentes/        ← peças reutilizáveis
 ├── paginas/            ← as telas
@@ -321,17 +320,22 @@ Os botões somem para que o visitante não veja ações que não pode fazer.
 ## 6. Grafo de conexões
 
 A tela `/grafo` desenha o acervo inteiro (nós = personagens, eventos e locais; arestas = relações)
-com **Cytoscape.js**.
+com **vis-network**, como prevê a proposta (seções 7.3 e 9).
 
-- **A conversão é pura e testada à parte.** `paraElementos(grafo, ocultas)` (`grafo/elementos.js:82`)
-  transforma a resposta de `GET /api/grafo` nos elementos do Cytoscape: rótulo (nome + anos, data ou
-  tipo do local), cor pela dinastia ou pela espécie, tamanho. Arestas que tocam um nó oculto pelo
-  filtro, ou um nó que não veio na resposta, são descartadas (o Cytoscape quebra com aresta para nó
-  inexistente).
-- **O Cytoscape vive num `useEffect`** (`componentes/Grafo.jsx:83-114`). O React só desenha uma
-  `<div>`; o efeito entrega essa `<div>` ao Cytoscape, registra os cliques (nó, aresta, fundo) e, ao
-  sair da tela ou quando os elementos mudam, chama `cy.destroy()`. É o padrão do React para usar uma
-  biblioteca que desenha por conta própria.
+- **A conversão é pura e testada à parte.** `paraElementos(grafo, ocultas)` (`grafo/elementos.js:76`)
+  transforma a resposta de `GET /api/grafo` nos nós e arestas da vis-network, com as formas da
+  proposta: personagem = caixa com a borda na cor da dinastia, evento = círculo laranja, local =
+  elipse verde; rótulo com nome e anos, data ou tipo do local. Arestas que tocam um nó oculto pelo
+  filtro, ou um nó que não veio na resposta, são descartadas.
+- **Física:** os nós se repelem e cada aresta puxa como uma mola (`forceAtlas2Based`,
+  `componentes/Grafo.jsx:16-23`). Arrastar um nó arrasta os vizinhos, e a rede se acomoda de novo
+  ao soltar. A semente fixa (`randomSeed`) faz o desenho sair igual a cada abertura. Também há
+  zoom com a roda do mouse e arraste do fundo.
+- **A vis-network vive num `useEffect`** (`componentes/Grafo.jsx:51-79`). O React só desenha uma
+  `<div>`; o efeito entrega essa `<div>`, os nós e as arestas à biblioteca, registra os cliques (nó,
+  aresta, fundo) e, ao sair da tela ou quando os elementos mudam, chama `rede.destroy()`. É o padrão
+  do React para usar uma biblioteca que desenha por conta própria.
+- **Destaque:** clicar num nó deixa ele e os vizinhos acesos e apaga o resto (`acender`, linha 57).
 - **Filtro na URL:** as caixas Personagens / Eventos / Locais gravam `?ocultar=` (`TelaGrafo.jsx:30-39`),
   e os elementos são recalculados com `useMemo` só quando os dados ou o filtro mudam (linhas 31-32).
 - **Detalhes:** clicar num nó mostra os atributos e o link **Abrir ficha**; clicar numa aresta mostra
@@ -462,7 +466,8 @@ O visual é o mesmo do site das Etapas 02–05. O `cliente/src/estilo.css` é um
 viraram `#raiz > header` e `#raiz > footer`, porque o React desenha a página dentro de
 `<div id="raiz">`. O que é novo (avisos flutuantes, diálogos, área do curador, janela de login,
 tela do grafo, números do acervo, filtros do painel) está no fim do arquivo, em blocos comentados.
-As cores do grafo (uma por dinastia, uma para eventos e uma para locais) são as do site da Etapa 05.
+As cores do grafo (uma por dinastia, uma para eventos e uma para locais) são as do site da Etapa 05 e
+do `estilo.css`, repetidas em `grafo/elementos.js` porque a vis-network desenha em `<canvas>` e não lê CSS.
 A cópia, em vez de um import de `web/`, deixa o site antigo congelado.
 
 ---
@@ -498,8 +503,8 @@ cd cliente
 npm test
 ```
 
-São **192 testes em 25 arquivos** (Vitest + Testing Library, com o `fetch` simulado e um Cytoscape
-falso, porque o ambiente de teste não tem canvas), todos passando. A saída completa está em
+São **194 testes em 25 arquivos** (Vitest + Testing Library, com o `fetch` simulado e uma vis-network
+falsa, porque o ambiente de teste não tem canvas), todos passando. A saída completa está em
 `evidencias/etapa-08/testes.txt`.
 
 | Arquivo | O que verifica |
@@ -510,7 +515,7 @@ falso, porque o ambiente de teste não tem canvas), todos passando. A saída com
 | `contexto/Avisos.test.jsx`, `contexto/Sessao.test.jsx` | os dois reducers; avisos que somem; sessão guardada, lixo no `localStorage`, sessão que vence |
 | `componentes/JanelaLogin.test.jsx`, `componentes/SoCurador.test.jsx` | login certo e errado; 401 numa escrita; rotas protegidas; formulário mantido após a sessão vencer |
 | `componentes/Conexoes.test.jsx`, `dominio/*.test.js` | agrupamento das conexões; tipos e destinos permitidos pelo catálogo; remover relação |
-| `grafo/elementos.test.js`, `paginas/TelaGrafo.test.jsx` | conversão para o Cytoscape, filtro, arestas descartadas, detalhes do nó e da aresta, erros |
+| `grafo/elementos.test.js`, `paginas/TelaGrafo.test.jsx` | conversão para a vis-network (formas e cores da proposta), física configurada, destaque dos vizinhos, filtro, arestas descartadas, detalhes do nó e da aresta, erros |
 | `componentes/componentes.test.jsx` | Trilha, MensagemErro, Campo, ConfirmarExclusao, BuscaPorNome… |
 | `validacao/regras.test.js` | as regras de validação, uma a uma |
 | `rotas.test.jsx` | início, menu marcado, rotas novas, rota protegida, página não encontrada |

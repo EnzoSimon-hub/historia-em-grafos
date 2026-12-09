@@ -29,10 +29,10 @@ export function TelaGrafo() {
 
   const textoOcultas = parametros.get('ocultar') ?? '';
   const ocultas = useMemo(() => textoOcultas.split(',').filter((e) => ESPECIES.includes(e)), [textoOcultas]);
-  const elementos = useMemo(() => (dados ? paraElementos(dados, ocultas) : []), [dados, ocultas]);
+  const elementos = useMemo(() => (dados ? paraElementos(dados, ocultas) : { nos: [], arestas: [] }), [dados, ocultas]);
   const nomes = useMemo(() => new Map((dados?.nos ?? []).map((no) => [no.id, no.nome])), [dados]);
-  const arestas = elementos.filter((e) => e.group === 'edges').map((e) => e.data);
-  const linha = ({ source, tipo, target }) => `${nomes.get(source)} ${tipo} → ${nomes.get(target)}`;
+  const { arestas } = elementos;
+  const linha = ({ from, tipo, to }) => `${nomes.get(from)} ${tipo} → ${nomes.get(to)}`;
 
   function alternar(especie) {
     const novas = ocultas.includes(especie) ? ocultas.filter((e) => e !== especie) : [...ocultas, especie];
@@ -61,7 +61,7 @@ export function TelaGrafo() {
 
       {dados?.nos.length > 0 && (
         <div className="grafo-tela">
-          {elementos.length > 0
+          {elementos.nos.length > 0
             ? <Grafo elementos={elementos} aoEscolher={setEscolhido} />
             : <p className="grafo-aviso">Nenhuma espécie selecionada.</p>}
           <aside aria-label="Detalhes" className="grafo-detalhes">

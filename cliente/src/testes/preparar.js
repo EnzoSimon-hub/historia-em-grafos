@@ -1,10 +1,14 @@
 import '@testing-library/jest-dom/vitest';
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, vi } from 'vitest';
-import { instancias } from './cytoscapeFalso';
+import { instancias } from './visFalso';
 
-/* O Cytoscape desenha em <canvas>, que o jsdom não tem: nos testes ele é trocado pelo falso. */
-vi.mock('cytoscape', () => import('./cytoscapeFalso'));
+/* A vis-network desenha em <canvas>, que o jsdom não tem: nos testes ela é trocada pela falsa. */
+vi.mock('vis-network/standalone', () => import('./visFalso'));
+
+/* findBy…/waitFor esperam até 1 s por padrão; com a suíte inteira rodando em paralelo,
+   uma tela que faz duas consultas às vezes passa disso. 3 s tira a oscilação sem esconder erro. */
+configure({ asyncUtilTimeout: 3000 });
 
 afterEach(() => {
   cleanup();

@@ -1079,6 +1079,20 @@ dialog.dialogo-login .campo input { width: 100%; }
 .grafo-detalhes h3 { margin: var(--e-2) 0; }
 .grafo-detalhes .atributos { margin-bottom: var(--e-3); }
 
+/* Dica da vis-network ao passar o mouse numa aresta com descrição: no tema escuro do site. */
+div.vis-tooltip {
+  background: var(--surface);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--raio);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5);
+  font-family: inherit;
+  font-size: 0.85rem;
+  padding: var(--e-2) var(--e-3);
+  max-width: 260px;
+  white-space: normal;
+}
+
 @media (max-width: 860px) {
   .grafo-tela { grid-template-columns: 1fr; }
 }
