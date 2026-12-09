@@ -24,7 +24,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 /** Leitura é pública; toda escrita exige o token do curador. */
 class ProtecaoDasEscritasTest extends TesteDeIntegracao {
 
-    private static final String SEM_TOKEN = "Entre como curador para alterar o acervo.";
+    private static final String SEM_TOKEN = "Entre com sua conta para continuar.";
     private static final String VENCIDO = "Sua sessão expirou. Entre de novo.";
     private static final String INVALIDO = "Sessão inválida. Entre de novo.";
 

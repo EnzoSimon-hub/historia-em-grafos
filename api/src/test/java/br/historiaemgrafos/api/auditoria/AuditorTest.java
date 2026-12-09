@@ -54,11 +54,13 @@ class AuditorTest extends TesteDeIntegracao {
     /** IA de mentira: devolve o que o teste mandar e guarda o que recebeu. */
     static class JuizFalso implements Juiz {
         Julgamento resposta = new Julgamento("CONFIRMADO", "O Wikidata registra Henrique VII como pai.", List.of("E1"));
+        RuntimeException falha;
         final List<String> recebidos = new ArrayList<>();
 
         @Override
         public Julgamento julgar(String contribuicao, List<Afirmacao> evidencias) {
             recebidos.add(contribuicao);
+            if (falha != null) throw falha;
             return resposta;
         }
     }
@@ -79,6 +81,7 @@ class AuditorTest extends TesteDeIntegracao {
         wikidata.foraDoAr = false;
         juiz.resposta = new Julgamento("CONFIRMADO", "O Wikidata registra Henrique VII como pai.", List.of("E1"));
         juiz.recebidos.clear();
+        juiz.falha = null;
     }
 
     private String proporRelacao(String descricao) throws Exception {
@@ -108,7 +111,28 @@ class AuditorTest extends TesteDeIntegracao {
         auditor.auditar(id);
         mvc.perform(get("/api/contribuicoes").with(curador()))
             .andExpect(jsonPath("$[0].id").value(id))
-            .andExpect(jsonPath("$[0].parecer.veredito").value("INDISPONIVEL"));
+            .andExpect(jsonPath("$[0].parecer.veredito").value("INDISPONIVEL"))
+            .andExpect(jsonPath("$[0].parecer.explicacao").value(Auditor.SEM_CONEXAO));
+    }
+
+    @Test
+    void semCredencialExplicaSemMostrarOErroCru() throws Exception {
+        juiz.falha = new com.anthropic.errors.NoCredentialsException(List.of());
+        String id = proporRelacao("pai e filho");
+        auditor.auditar(id);
+        mvc.perform(get("/api/contribuicoes/" + id).with(curador()))
+            .andExpect(jsonPath("$.parecer.veredito").value("INDISPONIVEL"))
+            .andExpect(jsonPath("$.parecer.explicacao").value(Auditor.SEM_CREDENCIAL));
+    }
+
+    @Test
+    void erroInesperadoNaoVazaODetalhe() throws Exception {
+        juiz.falha = new IllegalStateException("{\"type\":\"error\",\"message\":\"x-api-key header is required\"}");
+        String id = proporRelacao("pai e filho");
+        auditor.auditar(id);
+        mvc.perform(get("/api/contribuicoes/" + id).with(curador()))
+            .andExpect(jsonPath("$.parecer.veredito").value("INDISPONIVEL"))
+            .andExpect(jsonPath("$.parecer.explicacao").value(Auditor.FALHA_GERAL));
     }
 
     @Test

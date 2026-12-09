@@ -19,6 +19,7 @@ import java.util.List;
 public class JuizClaude implements Juiz {
 
     static final String MODELO = "claude-opus-5-5";
+    static final String RECUSA = "o modelo recusou a auditoria";
 
     static final String INSTRUCOES = """
             Você audita contribuições para um acervo de história (personagens, eventos, locais e relações).
@@ -66,7 +67,7 @@ public class JuizClaude implements Juiz {
                 .build();
         StructuredMessage<Resposta> resposta = cliente().beta().messages().create(pedido);
         if (resposta.stopReason().filter(BetaStopReason.REFUSAL::equals).isPresent()) {
-            throw new IllegalStateException("o modelo recusou a auditoria");
+            throw new IllegalStateException(RECUSA);
         }
         Resposta r = resposta.content().stream()
                 .flatMap(bloco -> bloco.text().stream())

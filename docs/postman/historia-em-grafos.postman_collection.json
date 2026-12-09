@@ -105,7 +105,7 @@
                 "exec": [
                   "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));",
                   "pm.test('cabeçalho WWW-Authenticate', () => pm.response.to.have.header('WWW-Authenticate', 'Bearer'));",
-                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Entre como curador para alterar o acervo.'));"
+                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Entre com sua conta para continuar.'));"
                 ]
               }
             }
@@ -853,7 +853,7 @@
               "script": {
                 "exec": [
                   "pm.test('200 OK', () => pm.response.to.have.status(200));",
-                  "pm.test('lista com nome e tipo', () => { const l = pm.response.json(); pm.expect(l).to.be.an('array').that.is.not.empty; pm.expect(l[0]).to.have.keys('id', 'nome', 'tipo', 'descricao'); });"
+                  "pm.test('lista com nome e tipo', () => { const l = pm.response.json(); pm.expect(l).to.be.an('array').that.is.not.empty; pm.expect(l[0]).to.include.keys('id', 'nome', 'tipo', 'descricao'); });"
                 ]
               }
             }

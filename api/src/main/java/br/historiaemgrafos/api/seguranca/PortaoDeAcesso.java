@@ -56,6 +56,6 @@ public class PortaoDeAcesso implements AuthenticationEntryPoint {
         if (motivo == TokenRecusado.Motivo.INVALIDO) {
             return "Sessão inválida. Entre de novo.";
         }
-        return "Entre como curador para alterar o acervo.";
+        return "Entre com sua conta para continuar.";
     }
 }

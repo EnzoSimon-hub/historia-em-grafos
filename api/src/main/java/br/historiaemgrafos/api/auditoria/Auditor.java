@@ -9,6 +9,14 @@ import br.historiaemgrafos.api.evento.EventoService;
 import br.historiaemgrafos.api.local.LocalService;
 import br.historiaemgrafos.api.personagem.PersonagemResposta;
 import br.historiaemgrafos.api.personagem.PersonagemService;
+import com.anthropic.errors.AnthropicIoException;
+import com.anthropic.errors.CredentialResolutionException;
+import com.anthropic.errors.NoCredentialsException;
+import com.anthropic.errors.OverloadedException;
+import com.anthropic.errors.PermissionDeniedException;
+import com.anthropic.errors.RateLimitException;
+import com.anthropic.errors.ServiceUnavailableException;
+import com.anthropic.errors.UnauthorizedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -18,6 +26,7 @@ import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.io.UncheckedIOException;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -35,6 +44,14 @@ public class Auditor {
     private static final Logger LOG = LoggerFactory.getLogger(Auditor.class);
     static final String SEM_ENTIDADE = "O Wikidata não tem um item que corresponda com segurança a %s.";
     static final String SEM_AFIRMACOES = "O Wikidata não tem afirmações que decidam esta contribuição.";
+
+    /* Explicações do INDISPONIVEL: para o curador, sem o erro cru (que vai só para o log). */
+    static final String SEM_CREDENCIAL =
+            "A IA auditora não tem credencial nesta máquina (ant auth login ou ANTHROPIC_API_KEY). A fila funciona sem ela.";
+    static final String SEM_CONEXAO = "Sem conexão com o Wikidata ou com a IA agora. Tente “Auditar de novo” mais tarde.";
+    static final String IA_OCUPADA = "A IA está ocupada agora. Tente “Auditar de novo” em alguns minutos.";
+    static final String RECUSOU = "A IA não quis avaliar esta contribuição. Revise à mão.";
+    static final String FALHA_GERAL = "Não foi possível auditar agora. Tente “Auditar de novo” mais tarde.";
 
     /** Uma entidade do acervo a ser encontrada no Wikidata. */
     record Alvo(String nome, String especie, Integer ano) {
@@ -80,7 +97,7 @@ public class Auditor {
             parecer = julgar(contribuicoes.encontrar(id));
         } catch (RuntimeException e) {
             LOG.warn("Auditoria de {} indisponível: {}", id, e.toString());
-            parecer = Parecer.indisponivel("Não foi possível auditar agora (" + motivo(e) + ").", relogio.instant());
+            parecer = Parecer.indisponivel(explicar(e), relogio.instant());
         }
         contribuicoes.salvarParecer(id, parecer);
         return parecer;
@@ -186,8 +203,22 @@ public class Auditor {
         return m.find() ? Integer.valueOf(m.group()) : null;
     }
 
-    private static String motivo(RuntimeException e) {
-        String m = e.getMessage();
-        return m == null || m.isBlank() ? e.getClass().getSimpleName() : m.length() > 200 ? m.substring(0, 200) : m;
+    /** Causa da falha em palavras do curador. */
+    static String explicar(RuntimeException e) {
+        if (e instanceof NoCredentialsException || e instanceof CredentialResolutionException
+                || e instanceof UnauthorizedException || e instanceof PermissionDeniedException) {
+            return SEM_CREDENCIAL;
+        }
+        if (e instanceof UncheckedIOException || e instanceof AnthropicIoException) {
+            return SEM_CONEXAO;
+        }
+        if (e instanceof RateLimitException || e instanceof OverloadedException
+                || e instanceof ServiceUnavailableException) {
+            return IA_OCUPADA;
+        }
+        if (e instanceof IllegalStateException && JuizClaude.RECUSA.equals(e.getMessage())) {
+            return RECUSOU;
+        }
+        return FALHA_GERAL;
     }
 }
