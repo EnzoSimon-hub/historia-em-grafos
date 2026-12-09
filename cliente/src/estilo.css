@@ -1137,3 +1137,51 @@ div.vis-tooltip {
   align-items: flex-end;
   margin-bottom: var(--e-4);
 }
+
+/* ── Contribuições: abas do painel, fila de revisão, parecer da IA ───────── */
+.abas {
+  display: flex;
+  gap: var(--e-2);
+  border-bottom: 1px solid var(--border);
+  margin-bottom: var(--e-5);
+}
+.aba {
+  background: none;
+  border: 1px solid transparent;
+  border-bottom: none;
+  color: var(--text-dim);
+  padding: var(--e-2) var(--e-4);
+  cursor: pointer;
+}
+.aba:hover { color: var(--text); }
+.aba-ativa { color: var(--gold); border-color: var(--border); background: var(--surface); }
+
+.item-fila {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--gold-dim);
+  padding: var(--e-4) var(--e-5);
+  margin-bottom: var(--e-4);
+}
+.item-fila h3 { margin: 0 0 var(--e-1); font-size: 1.05rem; }
+.item-fila .mudancas { margin: var(--e-3) 0; padding-left: var(--e-5); }
+.item-fila .fonte-proposta { margin: var(--e-2) 0; }
+.item-fila .recusa textarea { width: 100%; }
+
+.parecer {
+  border-left: 3px solid var(--text-dim);
+  background: var(--surface-alt);
+  padding: var(--e-3) var(--e-4);
+  margin: var(--e-3) 0;
+}
+.parecer p { margin: var(--e-1) 0 0; }
+.parecer-confirmado { border-left-color: var(--success); }
+.parecer-contradito { border-left-color: var(--danger); background: #1f0e0e; }
+.parecer-sem_dados, .parecer-indisponivel, .parecer-auditando { border-left-color: var(--text-dim); }
+.evidencias { margin: var(--e-2) 0 0; padding-left: var(--e-5); }
+.evidencias a { color: var(--gold); }
+.evidencia-id { font-family: monospace; color: var(--text-dim); }
+
+.estado-pendente { color: var(--gold); }
+.estado-aprovada { color: #6aaa80; }
+.estado-recusada { color: #d06a6a; }

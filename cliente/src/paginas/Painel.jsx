@@ -15,6 +15,8 @@ import { Carregando } from '../componentes/Carregando';
 import { MensagemErro } from '../componentes/MensagemErro';
 import { ListaVazia } from '../componentes/ListaVazia';
 import { ConfirmarExclusao } from '../componentes/ConfirmarExclusao';
+import { FilaDeContribuicoes } from '../componentes/FilaDeContribuicoes';
+import { Pessoas } from '../componentes/Pessoas';
 
 const PLURAL = { Personagem: 'Personagens', Evento: 'Eventos', Local: 'Locais' };
 const REMOVER = { Personagem: personagens.remover, Evento: eventos.remover, Local: locais.remover };
@@ -33,6 +35,36 @@ function textoDaCascata(quantas) {
  * Depois de excluir, o grafo é consultado de novo: números e tabela mudam juntos.
  */
 export function Painel() {
+  const { ehCurador } = useSessao();
+  const [parametros, setParametros] = useSearchParams();
+  const pedida = parametros.get('aba');
+  /* Fila e Pessoas são só do curador; qualquer outro valor cai no Acervo. */
+  const aba = ehCurador && ABAS.some(({ chave }) => chave === pedida) ? pedida : 'acervo';
+  const trocarAba = (chave) => setParametros(chave === 'acervo' ? {} : { aba: chave });
+
+  return (
+    <>
+      {ehCurador && (
+        <div className="abas" role="tablist" aria-label="Seções do painel">
+          {[{ chave: 'acervo', rotulo: 'Acervo' }, ...ABAS].map(({ chave, rotulo }) => (
+            <button key={chave} type="button" role="tab" aria-selected={aba === chave}
+                    className={aba === chave ? 'aba aba-ativa' : 'aba'} onClick={() => trocarAba(chave)}>
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+      {aba === 'acervo' && <AbaAcervo />}
+      {aba === 'fila' && <FilaDeContribuicoes />}
+      {aba === 'pessoas' && <Pessoas />}
+    </>
+  );
+}
+
+const ABAS = [{ chave: 'fila', rotulo: 'Fila de revisão' }, { chave: 'pessoas', rotulo: 'Pessoas' }];
+
+/* A aba de sempre: números, busca e tabela das entidades. */
+function AbaAcervo() {
   const { usuario, podePublicar } = useSessao();
   const { avisar } = useAvisos();
   const [parametros, setParametros] = useSearchParams();
