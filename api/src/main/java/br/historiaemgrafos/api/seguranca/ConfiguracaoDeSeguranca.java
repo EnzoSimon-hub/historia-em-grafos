@@ -20,7 +20,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  *   POST /api/sessao, POST /api/usuarios  → qualquer pessoa (login e cadastro);
  *   rotas do curador (pessoas, histórico,
  *     aprovar/recusar/auditar contribuições) → só CURADOR;
- *   GET/POST /api/contribuicoes            → qualquer conta logada;
+ *   /api/contribuicoes e /api/contribuicoes/** → qualquer conta logada (cada um vê as suas);
  *   demais GET, HEAD, OPTIONS              → qualquer pessoa (leitura pública);
  *   todo o resto (escritas do acervo)      → CONFIAVEL ou CURADOR (novato recebe 403).
  *
@@ -61,7 +61,7 @@ public class ConfiguracaoDeSeguranca {
                 .requestMatchers(HttpMethod.POST, "/api/sessao").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
                 .requestMatchers(DO_CURADOR).hasRole("CURADOR")
-                .requestMatchers("/api/contribuicoes").authenticated()
+                .requestMatchers("/api/contribuicoes", "/api/contribuicoes/**").authenticated()
                 .requestMatchers(HttpMethod.GET, "/**").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

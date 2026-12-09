@@ -184,7 +184,7 @@ public class EscritaNoAcervo {
     }
 
     /** Converte os dados recebidos (objeto já tipado ou JSON) para a *Entrada da operação. */
-    Object converter(Operacao op, Object dados) {
+    public Object converter(Operacao op, Object dados) {
         Class<?> tipo = tipoDaEntrada(op);
         if (tipo == null || dados == null || tipo.isInstance(dados)) {
             return dados;
