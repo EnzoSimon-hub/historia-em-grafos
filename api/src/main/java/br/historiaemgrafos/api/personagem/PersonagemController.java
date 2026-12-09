@@ -1,5 +1,6 @@
 package br.historiaemgrafos.api.personagem;
 
+import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -39,13 +40,13 @@ public class PersonagemController {
     /** 201 Created, com o endereço do novo recurso no cabeçalho Location. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PersonagemResposta> criar(@RequestBody PersonagemEntrada entrada) {
-        PersonagemResposta criado = service.criar(entrada);
+        PersonagemResposta criado = service.criar(entrada, QuemEsta.login());
         return ResponseEntity.created(URI.create("/api/personagens/" + criado.id())).body(criado);
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PersonagemResposta atualizar(@PathVariable String id, @RequestBody PersonagemEntrada entrada) {
-        return service.atualizar(id, entrada);
+        return service.atualizar(id, entrada, QuemEsta.login());
     }
 
     /** 204 No Content: a exclusão não tem corpo de resposta. */

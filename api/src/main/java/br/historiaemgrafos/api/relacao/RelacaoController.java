@@ -1,6 +1,7 @@
 package br.historiaemgrafos.api.relacao;
 
 import org.springframework.http.HttpStatus;
+import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -38,7 +39,7 @@ public class RelacaoController {
     /** PUT porque repetir o mesmo trio não cria outra relação: 201 se nova, 200 se só mudou a descrição. */
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RelacaoResposta> vincular(@RequestBody RelacaoEntrada entrada) {
-        RelacaoService.Gravacao gravacao = service.vincular(entrada);
+        RelacaoService.Gravacao gravacao = service.vincular(entrada, QuemEsta.login());
         return ResponseEntity.status(gravacao.criada() ? HttpStatus.CREATED : HttpStatus.OK).body(gravacao.relacao());
     }
 

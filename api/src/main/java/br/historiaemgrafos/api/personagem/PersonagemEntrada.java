@@ -21,12 +21,16 @@ public record PersonagemEntrada(
         Integer morte,
 
         @Size(max = 80, message = "deve ter no máximo 80 caracteres")
-        String regiao) {
+        String regiao,
+
+        @Size(max = 300, message = "deve ter no máximo 300 caracteres")
+        String fonte) {
 
     public PersonagemEntrada {
         nome = nome == null ? null : nome.trim();
         dinastia = opcional(dinastia);
         regiao = opcional(regiao);
+        fonte = opcional(fonte);
     }
 
     private static String opcional(String texto) {

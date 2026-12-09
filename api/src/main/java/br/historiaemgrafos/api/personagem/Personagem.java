@@ -17,6 +17,10 @@ public class Personagem {
     private Integer nascimento;
     private Integer morte;
     private String regiao;
+    /** De onde veio a informação (livro, artigo, link). */
+    private String fonte;
+    /** Login de quem gravou os valores atuais. */
+    private String autor;
 
     public Personagem() {
     }
@@ -47,4 +51,10 @@ public class Personagem {
 
     public String getRegiao() { return regiao; }
     public void setRegiao(String regiao) { this.regiao = regiao; }
+
+    public String getFonte() { return fonte; }
+    public void setFonte(String fonte) { this.fonte = fonte; }
+
+    public String getAutor() { return autor; }
+    public void setAutor(String autor) { this.autor = autor; }
 }

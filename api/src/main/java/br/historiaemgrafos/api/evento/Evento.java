@@ -15,6 +15,10 @@ public class Evento {
     private String nome;
     private String data;
     private String descricao;
+    /** De onde veio a informação (livro, artigo, link). */
+    private String fonte;
+    /** Login de quem gravou os valores atuais. */
+    private String autor;
 
     public Evento() {
     }
@@ -53,4 +57,10 @@ public class Evento {
     public void setDescricao(String descricao) {
         this.descricao = descricao;
     }
+
+    public String getFonte() { return fonte; }
+    public void setFonte(String fonte) { this.fonte = fonte; }
+
+    public String getAutor() { return autor; }
+    public void setAutor(String autor) { this.autor = autor; }
 }

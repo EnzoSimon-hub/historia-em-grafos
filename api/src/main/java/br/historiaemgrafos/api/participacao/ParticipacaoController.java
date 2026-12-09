@@ -1,5 +1,6 @@
 package br.historiaemgrafos.api.participacao;
 
+import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -47,7 +48,7 @@ public class ParticipacaoController {
     @PutMapping("/api/personagens/{id}/eventos/{eventoId}")
     public ResponseEntity<ParticipacaoResposta> vincular(@PathVariable String id, @PathVariable String eventoId,
                                                          @RequestBody(required = false) ParticipacaoEntrada entrada) {
-        ParticipacaoService.Vinculado resultado = service.vincular(id, eventoId, entrada);
+        ParticipacaoService.Vinculado resultado = service.vincular(id, eventoId, entrada, QuemEsta.login());
         if (resultado.criada()) {
             return ResponseEntity.created(URI.create("/api/personagens/" + id + "/eventos/" + eventoId))
                     .body(resultado.participacao());

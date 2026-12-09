@@ -48,15 +48,16 @@ public class RelacaoService {
         return repository.daEntidade(id);
     }
 
-    public Gravacao vincular(RelacaoEntrada entrada) {
+    public Gravacao vincular(RelacaoEntrada entrada, String autor) {
         RegraDoCatalogo regra = regraValida(entrada);
-        boolean criada = repository.vincular(entrada.origem(), regra, entrada.destino(), entrada.descricao());
+        boolean criada = repository.vincular(entrada.origem(), regra, entrada.destino(), entrada.descricao(),
+                entrada.fonte(), autor);
         RelacaoResposta gravada = repository.buscar(entrada.origem(), regra, entrada.destino()).orElseThrow();
         return new Gravacao(gravada, criada);
     }
 
     public void desvincular(String origem, String tipo, String destino) {
-        RelacaoEntrada entrada = new RelacaoEntrada(origem, tipo, destino, null);
+        RelacaoEntrada entrada = new RelacaoEntrada(origem, tipo, destino, null, null);
         RegraDoCatalogo regra = regraValida(entrada);
         if (!repository.desvincular(entrada.origem(), regra, entrada.destino())) {
             throw RecursoNaoEncontradoException.relacao(entrada.origem(), entrada.tipo(), entrada.destino());

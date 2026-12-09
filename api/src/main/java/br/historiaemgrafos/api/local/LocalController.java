@@ -1,5 +1,6 @@
 package br.historiaemgrafos.api.local;
 
+import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -39,13 +40,13 @@ public class LocalController {
     /** 201 Created, com o endereço do novo recurso no cabeçalho Location. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<LocalResposta> criar(@RequestBody LocalEntrada entrada) {
-        LocalResposta criado = service.criar(entrada);
+        LocalResposta criado = service.criar(entrada, QuemEsta.login());
         return ResponseEntity.created(URI.create("/api/locais/" + criado.id())).body(criado);
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public LocalResposta atualizar(@PathVariable String id, @RequestBody LocalEntrada entrada) {
-        return service.atualizar(id, entrada);
+        return service.atualizar(id, entrada, QuemEsta.login());
     }
 
     /** 204 No Content. */

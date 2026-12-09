@@ -14,9 +14,9 @@ public class GrafoRepository {
 
     /** Atributos que cada espécie leva no nó, além de id e nome (null quando não preenchido). */
     private static final Map<String, List<String>> ATRIBUTOS = Map.of(
-            "Personagem", List.of("dinastia", "nascimento", "morte", "regiao"),
-            "Evento", List.of("data", "descricao"),
-            "Local", List.of("tipo", "descricao"));
+            "Personagem", List.of("dinastia", "nascimento", "morte", "regiao", "fonte", "autor"),
+            "Evento", List.of("data", "descricao", "fonte", "autor"),
+            "Local", List.of("tipo", "descricao", "fonte", "autor"));
 
     private final Neo4jClient neo4j;
 
@@ -39,10 +39,10 @@ public class GrafoRepository {
     public List<GrafoResposta.Aresta> arestas() {
         return neo4j.query("MATCH (a)-[r:" + Catalogo.TODAS_AS_ARESTAS + "]->(b) "
                         + "RETURN a.id AS origem, coalesce(r.tipo, type(r)) AS tipo, b.id AS destino, "
-                        + "r.descricao AS descricao ORDER BY origem, tipo, destino")
+                        + "r.descricao AS descricao, r.fonte AS fonte, r.autor AS autor ORDER BY origem, tipo, destino")
                 .fetch().all().stream()
                 .map(l -> new GrafoResposta.Aresta(texto(l, "origem"), texto(l, "tipo"), texto(l, "destino"),
-                        texto(l, "descricao")))
+                        texto(l, "descricao"), texto(l, "fonte"), texto(l, "autor")))
                 .toList();
     }
 

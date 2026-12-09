@@ -31,20 +31,22 @@ public class EventoService {
     }
 
     /** Valida e grava com o próximo id livre; id repetido (cadastro simultâneo) vira 409. */
-    public EventoResposta criar(EventoEntrada entrada) {
+    public EventoResposta criar(EventoEntrada entrada, String autor) {
         validador.validar(entrada, EventoEntrada.ORDEM);
         Integer maior = repository.maiorNumero();
         String id = String.format("EVE-%04d", (maior == null ? 0 : maior) + 1);
-        return EventoResposta.de(repository.inserir(id, entrada.nome(), entrada.data(), entrada.descricao()));
+        return EventoResposta.de(repository.inserir(id, entrada.nome(), entrada.data(), entrada.descricao(), entrada.fonte(), autor));
     }
 
     /** Substituição completa dos atributos; as participações do evento são preservadas. */
-    public EventoResposta atualizar(String id, EventoEntrada entrada) {
+    public EventoResposta atualizar(String id, EventoEntrada entrada, String autor) {
         Evento existente = encontrar(id);
         validador.validar(entrada, EventoEntrada.ORDEM);
         existente.setNome(entrada.nome());
         existente.setData(entrada.data());
         existente.setDescricao(entrada.descricao());
+        existente.setFonte(entrada.fonte());
+        existente.setAutor(autor);
         return EventoResposta.de(repository.save(existente));
     }
 

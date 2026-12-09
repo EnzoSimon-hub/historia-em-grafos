@@ -18,15 +18,19 @@ public record LocalEntrada(
         String tipo,
 
         @Size(max = 500, message = "deve ter no máximo 500 caracteres")
-        String descricao) {
+        String descricao,
+
+        @Size(max = 300, message = "deve ter no máximo 300 caracteres")
+        String fonte) {
 
     /** Ordem dos campos nas respostas de erro. */
-    static final List<String> ORDEM = List.of("nome", "tipo", "descricao");
+    static final List<String> ORDEM = List.of("nome", "tipo", "descricao", "fonte");
 
     public LocalEntrada {
         nome = nome == null ? null : nome.trim();
         tipo = opcional(tipo);
         descricao = opcional(descricao);
+        fonte = opcional(fonte);
     }
 
     private static String opcional(String texto) {

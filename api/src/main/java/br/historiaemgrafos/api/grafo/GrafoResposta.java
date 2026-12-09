@@ -16,6 +16,6 @@ public record GrafoResposta(List<No> nos, List<Aresta> arestas) {
     }
 
     /** Uma relação, apontando para os nós pelos ids. */
-    public record Aresta(String origem, String tipo, String destino, String descricao) {
+    public record Aresta(String origem, String tipo, String destino, String descricao, String fonte, String autor) {
     }
 }

@@ -1,5 +1,6 @@
 package br.historiaemgrafos.api.evento;
 
+import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -39,13 +40,13 @@ public class EventoController {
     /** 201 Created, com o endereço do novo recurso no cabeçalho Location. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<EventoResposta> criar(@RequestBody EventoEntrada entrada) {
-        EventoResposta criado = service.criar(entrada);
+        EventoResposta criado = service.criar(entrada, QuemEsta.login());
         return ResponseEntity.created(URI.create("/api/eventos/" + criado.id())).body(criado);
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public EventoResposta atualizar(@PathVariable String id, @RequestBody EventoEntrada entrada) {
-        return service.atualizar(id, entrada);
+        return service.atualizar(id, entrada, QuemEsta.login());
     }
 
     /** 204 No Content. */
