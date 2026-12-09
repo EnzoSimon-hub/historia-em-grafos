@@ -35,3 +35,27 @@ describe('MinhasContribuicoes', () => {
     expect(screen.getAllByText('Esta tela é para quem tem conta. Entre para continuar.').length).toBeGreaterThan(0);
   });
 });
+
+describe('MinhasContribuicoes — abrir direto pelo endereço', () => {
+  it('a primeira consulta já leva o token (F5 não derruba a sessão)', async () => {
+    simularFetch({
+      'GET /api/contribuicoes': ({ cabecalhos }) => (cabecalhos.Authorization
+        ? { corpo: [RECUSADA] }
+        : { status: 401, corpo: { type: 'about:blank', title: 'Não autenticado', status: 401, detail: 'Entre para continuar.' } })
+    });
+    renderizarEm('/minhas-contribuicoes', { papel: 'NOVATO' });
+    expect(await screen.findByText('Ana Bolena')).toBeInTheDocument();
+    expect(screen.getByText('Ana Lima (novato)')).toBeInTheDocument();
+  });
+});
+
+it('também no StrictMode (efeitos montados duas vezes, como no modo dev)', async () => {
+  simularFetch({
+    'GET /api/contribuicoes': ({ cabecalhos }) => (cabecalhos.Authorization
+      ? { corpo: [RECUSADA] }
+      : { status: 401, corpo: { type: 'about:blank', title: 'Não autenticado', status: 401, detail: 'Entre para continuar.' } })
+  });
+  renderizarEm('/minhas-contribuicoes', { papel: 'NOVATO', estrito: true });
+  expect(await screen.findByText('Ana Bolena')).toBeInTheDocument();
+  expect(screen.getByText('Ana Lima (novato)')).toBeInTheDocument();
+});

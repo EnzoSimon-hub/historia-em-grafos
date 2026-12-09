@@ -85,14 +85,38 @@ export function SessaoProvedor({ children }) {
     else armazenamento.apagar();
   }, [sessao]);
 
-  useEffect(() => ligarSessao({
+  /* O que fazer quando a API recusar a sessão: sempre a versão atual (avisar pode mudar). */
+  const aoRecusarAtual = useRef(null);
+  aoRecusarAtual.current = (mensagem) => {
+    despachar({ tipo: 'sair' });
+    despachar({ tipo: 'abrirJanela', motivo: mensagem });
+    avisar(mensagem, 'erro');
+  };
+  const ligacao = useMemo(() => ({
     lerToken: () => tokenAtual.current,
-    aoRecusar: (mensagem) => {
-      despachar({ tipo: 'sair' });
-      despachar({ tipo: 'abrirJanela', motivo: mensagem });
-      avisar(mensagem, 'erro');
-    }
-  }), [avisar]);
+    aoRecusar: (mensagem) => aoRecusarAtual.current(mensagem)
+  }), []);
+
+  /*
+   * Liga a sessão já no primeiro render. Os efeitos dos filhos rodam antes
+   * dos efeitos deste provedor: uma tela que consulta a API ao abrir (fila,
+   * minhas contribuições) mandaria a primeira requisição sem token se a
+   * ligação esperasse um useEffect — e um F5 derrubaria a sessão.
+   */
+  const ligadaNoRender = useRef(false);
+  if (!ligadaNoRender.current) {
+    ligarSessao(ligacao);
+    ligadaNoRender.current = true;
+  }
+  /*
+   * Sem desligar na limpeza: no StrictMode (modo dev) a limpeza roda e os
+   * efeitos dos filhos rodam de novo ANTES deste religar — a consulta repetida
+   * sairia sem token. O provedor fica na raiz da aplicação; quem montar outro
+   * provedor (um teste novo) liga a sessão dele já no render.
+   */
+  useEffect(() => {
+    ligarSessao(ligacao);
+  }, [ligacao]);
 
   /* Prazo do token: quando acabar com a página aberta, encerra a sessão. */
   useEffect(() => {
