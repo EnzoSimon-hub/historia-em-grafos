@@ -57,6 +57,12 @@ public class ParticipacaoService {
                 .orElseThrow(() -> RecursoNaoEncontradoException.participacao(personagemId, eventoId));
     }
 
+    /** A participação, se existir (sem 404). */
+    public java.util.Optional<ParticipacaoResposta> talvez(String personagemId, String eventoId) {
+        return repository.participacao(personagemId, eventoId)
+                .map(v -> new ParticipacaoResposta(EventoResposta.de(v.entidade()), v.descricao(), v.fonte(), v.autor()));
+    }
+
     /** Cria o vínculo ou atualiza a descrição de um já existente. Corpo ausente = sem descrição. */
     public Vinculado vincular(String personagemId, String eventoId, ParticipacaoEntrada entrada, String autor) {
         exigirPersonagem(personagemId);

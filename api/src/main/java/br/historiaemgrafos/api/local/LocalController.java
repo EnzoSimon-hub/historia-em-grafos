@@ -1,5 +1,7 @@
 package br.historiaemgrafos.api.local;
 
+import br.historiaemgrafos.api.historico.EscritaNoAcervo;
+import br.historiaemgrafos.api.historico.Operacao;
 import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,9 +24,11 @@ import java.util.List;
 public class LocalController {
 
     private final LocalService service;
+    private final EscritaNoAcervo escrita;
 
-    public LocalController(LocalService service) {
+    public LocalController(LocalService service, EscritaNoAcervo escrita) {
         this.service = service;
+        this.escrita = escrita;
     }
 
     @GetMapping
@@ -40,19 +44,19 @@ public class LocalController {
     /** 201 Created, com o endereço do novo recurso no cabeçalho Location. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<LocalResposta> criar(@RequestBody LocalEntrada entrada) {
-        LocalResposta criado = service.criar(entrada, QuemEsta.login());
+        LocalResposta criado = (LocalResposta) escrita.executar(Operacao.CRIAR_LOCAL, null, entrada, QuemEsta.login(), null).resposta();
         return ResponseEntity.created(URI.create("/api/locais/" + criado.id())).body(criado);
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public LocalResposta atualizar(@PathVariable String id, @RequestBody LocalEntrada entrada) {
-        return service.atualizar(id, entrada, QuemEsta.login());
+        return (LocalResposta) escrita.executar(Operacao.EDITAR_LOCAL, id, entrada, QuemEsta.login(), null).resposta();
     }
 
     /** 204 No Content. */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> remover(@PathVariable String id) {
-        service.remover(id);
+        escrita.executar(Operacao.EXCLUIR_LOCAL, id, null, QuemEsta.login(), null);
         return ResponseEntity.noContent().build();
     }
 }

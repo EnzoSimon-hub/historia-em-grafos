@@ -1,5 +1,7 @@
 package br.historiaemgrafos.api.personagem;
 
+import br.historiaemgrafos.api.historico.EscritaNoAcervo;
+import br.historiaemgrafos.api.historico.Operacao;
 import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,9 +24,11 @@ import java.util.List;
 public class PersonagemController {
 
     private final PersonagemService service;
+    private final EscritaNoAcervo escrita;
 
-    public PersonagemController(PersonagemService service) {
+    public PersonagemController(PersonagemService service, EscritaNoAcervo escrita) {
         this.service = service;
+        this.escrita = escrita;
     }
 
     @GetMapping
@@ -40,19 +44,19 @@ public class PersonagemController {
     /** 201 Created, com o endereço do novo recurso no cabeçalho Location. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<PersonagemResposta> criar(@RequestBody PersonagemEntrada entrada) {
-        PersonagemResposta criado = service.criar(entrada, QuemEsta.login());
+        PersonagemResposta criado = (PersonagemResposta) escrita.executar(Operacao.CRIAR_PERSONAGEM, null, entrada, QuemEsta.login(), null).resposta();
         return ResponseEntity.created(URI.create("/api/personagens/" + criado.id())).body(criado);
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public PersonagemResposta atualizar(@PathVariable String id, @RequestBody PersonagemEntrada entrada) {
-        return service.atualizar(id, entrada, QuemEsta.login());
+        return (PersonagemResposta) escrita.executar(Operacao.EDITAR_PERSONAGEM, id, entrada, QuemEsta.login(), null).resposta();
     }
 
     /** 204 No Content: a exclusão não tem corpo de resposta. */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> remover(@PathVariable String id) {
-        service.remover(id);
+        escrita.executar(Operacao.EXCLUIR_PERSONAGEM, id, null, QuemEsta.login(), null);
         return ResponseEntity.noContent().build();
     }
 }

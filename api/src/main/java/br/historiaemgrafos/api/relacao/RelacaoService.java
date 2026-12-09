@@ -56,6 +56,13 @@ public class RelacaoService {
         return new Gravacao(gravada, criada);
     }
 
+    /** A relação deste trio, se existir. Valida o trio como no vínculo (400/404). */
+    public java.util.Optional<RelacaoResposta> buscar(String origem, String tipo, String destino) {
+        RelacaoEntrada entrada = new RelacaoEntrada(origem, tipo, destino, null, null);
+        RegraDoCatalogo regra = regraValida(entrada);
+        return repository.buscar(entrada.origem(), regra, entrada.destino());
+    }
+
     public void desvincular(String origem, String tipo, String destino) {
         RelacaoEntrada entrada = new RelacaoEntrada(origem, tipo, destino, null, null);
         RegraDoCatalogo regra = regraValida(entrada);

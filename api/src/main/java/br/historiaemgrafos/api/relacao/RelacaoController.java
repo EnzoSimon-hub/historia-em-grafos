@@ -1,6 +1,8 @@
 package br.historiaemgrafos.api.relacao;
 
 import org.springframework.http.HttpStatus;
+import br.historiaemgrafos.api.historico.EscritaNoAcervo;
+import br.historiaemgrafos.api.historico.Operacao;
 import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +22,11 @@ import java.util.List;
 public class RelacaoController {
 
     private final RelacaoService service;
+    private final EscritaNoAcervo escrita;
 
-    public RelacaoController(RelacaoService service) {
+    public RelacaoController(RelacaoService service, EscritaNoAcervo escrita) {
         this.service = service;
+        this.escrita = escrita;
     }
 
     /** O catálogo: que tipos existem e entre que espécies cada um pode ligar. */
@@ -39,8 +43,8 @@ public class RelacaoController {
     /** PUT porque repetir o mesmo trio não cria outra relação: 201 se nova, 200 se só mudou a descrição. */
     @PutMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<RelacaoResposta> vincular(@RequestBody RelacaoEntrada entrada) {
-        RelacaoService.Gravacao gravacao = service.vincular(entrada, QuemEsta.login());
-        return ResponseEntity.status(gravacao.criada() ? HttpStatus.CREATED : HttpStatus.OK).body(gravacao.relacao());
+        EscritaNoAcervo.Resultado r = escrita.executar(Operacao.VINCULAR_RELACAO, null, entrada, QuemEsta.login(), null);
+        return ResponseEntity.status(r.criado() ? HttpStatus.CREATED : HttpStatus.OK).body((RelacaoResposta) r.resposta());
     }
 
     /** 204 No Content. A relação é identificada pelo trio, enviado como parâmetros da URL. */
@@ -48,7 +52,8 @@ public class RelacaoController {
     public ResponseEntity<Void> desvincular(@RequestParam(required = false) String origem,
                                             @RequestParam(required = false) String tipo,
                                             @RequestParam(required = false) String destino) {
-        service.desvincular(origem, tipo, destino);
+        escrita.executar(Operacao.DESVINCULAR_RELACAO, null, new RelacaoEntrada(origem, tipo, destino, null, null),
+                QuemEsta.login(), null);
         return ResponseEntity.noContent().build();
     }
 }

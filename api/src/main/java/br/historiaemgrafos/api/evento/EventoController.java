@@ -1,5 +1,7 @@
 package br.historiaemgrafos.api.evento;
 
+import br.historiaemgrafos.api.historico.EscritaNoAcervo;
+import br.historiaemgrafos.api.historico.Operacao;
 import br.historiaemgrafos.api.seguranca.QuemEsta;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,9 +24,11 @@ import java.util.List;
 public class EventoController {
 
     private final EventoService service;
+    private final EscritaNoAcervo escrita;
 
-    public EventoController(EventoService service) {
+    public EventoController(EventoService service, EscritaNoAcervo escrita) {
         this.service = service;
+        this.escrita = escrita;
     }
 
     @GetMapping
@@ -40,19 +44,19 @@ public class EventoController {
     /** 201 Created, com o endereço do novo recurso no cabeçalho Location. */
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<EventoResposta> criar(@RequestBody EventoEntrada entrada) {
-        EventoResposta criado = service.criar(entrada, QuemEsta.login());
+        EventoResposta criado = (EventoResposta) escrita.executar(Operacao.CRIAR_EVENTO, null, entrada, QuemEsta.login(), null).resposta();
         return ResponseEntity.created(URI.create("/api/eventos/" + criado.id())).body(criado);
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE)
     public EventoResposta atualizar(@PathVariable String id, @RequestBody EventoEntrada entrada) {
-        return service.atualizar(id, entrada, QuemEsta.login());
+        return (EventoResposta) escrita.executar(Operacao.EDITAR_EVENTO, id, entrada, QuemEsta.login(), null).resposta();
     }
 
     /** 204 No Content. */
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> remover(@PathVariable String id) {
-        service.remover(id);
+        escrita.executar(Operacao.EXCLUIR_EVENTO, id, null, QuemEsta.login(), null);
         return ResponseEntity.noContent().build();
     }
 }
