@@ -1,5 +1,6 @@
 package br.historiaemgrafos.api.contribuicao;
 
+import br.historiaemgrafos.api.auditoria.Auditor;
 import br.historiaemgrafos.api.seguranca.QuemEsta;
 import br.historiaemgrafos.api.usuario.Papel;
 import br.historiaemgrafos.api.usuario.UsuarioRepository;
@@ -23,10 +24,12 @@ public class ContribuicaoController {
 
     private final ContribuicaoService service;
     private final UsuarioRepository usuarios;
+    private final Auditor auditor;
 
-    public ContribuicaoController(ContribuicaoService service, UsuarioRepository usuarios) {
+    public ContribuicaoController(ContribuicaoService service, UsuarioRepository usuarios, Auditor auditor) {
         this.service = service;
         this.usuarios = usuarios;
+        this.auditor = auditor;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -53,6 +56,13 @@ public class ContribuicaoController {
     @PostMapping(path = "/{id}/recusar", consumes = MediaType.APPLICATION_JSON_VALUE)
     public ContribuicaoResposta recusar(@PathVariable String id, @RequestBody RecusaEntrada entrada) {
         return service.recusar(id, entrada.motivo(), QuemEsta.login());
+    }
+
+    /** Refaz o parecer da IA agora (só o curador). */
+    @PostMapping("/{id}/auditar")
+    public ContribuicaoResposta auditar(@PathVariable String id) {
+        auditor.auditar(service.encontrar(id).id());
+        return service.buscar(id, QuemEsta.login(), Papel.CURADOR);
     }
 
     private Papel papel() {

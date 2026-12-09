@@ -29,7 +29,8 @@ import org.testcontainers.neo4j.Neo4jContainer;
 @SpringBootTest(properties = {
         "curador.usuario=curador",
         "curador.senha=senha-de-teste",
-        "token.chave=" + TesteDeIntegracao.CHAVE_DE_TESTE
+        "token.chave=" + TesteDeIntegracao.CHAVE_DE_TESTE,
+        "auditoria.ativa=false"
 })
 @AutoConfigureMockMvc
 public abstract class TesteDeIntegracao {
