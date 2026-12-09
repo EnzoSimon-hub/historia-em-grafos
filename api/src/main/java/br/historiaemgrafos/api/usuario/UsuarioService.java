@@ -50,6 +50,10 @@ public class UsuarioService {
         }
     }
 
+    public List<UsuarioResposta> listar() {
+        return repository.todos().stream().map(UsuarioResposta::de).toList();
+    }
+
     /** O usuário, se login e senha conferem. O BCrypt roda sempre, exista o login ou não. */
     public Optional<Usuario> autenticar(String login, String senha) {
         Optional<Usuario> usuario = repository.buscar(login.trim().toLowerCase(Locale.ROOT));

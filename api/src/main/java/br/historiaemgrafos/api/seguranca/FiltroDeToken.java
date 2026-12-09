@@ -10,6 +10,8 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
+import br.historiaemgrafos.api.usuario.Usuario;
+import br.historiaemgrafos.api.usuario.UsuarioRepository;
 
 import java.io.IOException;
 import java.util.List;
@@ -17,7 +19,9 @@ import java.util.List;
 /**
  * Lê o cabeçalho "Authorization: Bearer <token>" de cada requisição.
  *
- * Token válido: a requisição passa a ser do curador. Qualquer outro caso: a requisição
+ * Token válido de uma conta que existe: a requisição passa a ser dessa conta, com a
+ * autoridade ROLE_<PAPEL>. O papel é lido do banco a cada requisição (não vai no token),
+ * para rebaixar alguém valer na hora. Qualquer outro caso: a requisição
  * segue como de visitante — se for uma leitura, nada muda; se for uma escrita, as regras
  * da ConfiguracaoDeSeguranca a barram e o PortaoDeAcesso responde 401. O motivo da recusa
  * fica anotado na requisição para o 401 dizer se a sessão expirou ou é inválida.
@@ -30,9 +34,11 @@ public class FiltroDeToken extends OncePerRequestFilter {
     private static final String PREFIXO = "Bearer ";
 
     private final ServicoDeTokens tokens;
+    private final UsuarioRepository usuarios;
 
-    public FiltroDeToken(ServicoDeTokens tokens) {
+    public FiltroDeToken(ServicoDeTokens tokens, UsuarioRepository usuarios) {
         this.tokens = tokens;
+        this.usuarios = usuarios;
     }
 
     @Override
@@ -42,7 +48,9 @@ public class FiltroDeToken extends OncePerRequestFilter {
         if (cabecalho != null) {
             if (cabecalho.startsWith(PREFIXO)) {
                 try {
-                    autenticar(tokens.usuarioDo(cabecalho.substring(PREFIXO.length())));
+                    String login = tokens.usuarioDo(cabecalho.substring(PREFIXO.length()));
+                    usuarios.buscar(login).ifPresentOrElse(FiltroDeToken::autenticar,
+                            () -> requisicao.setAttribute(MOTIVO, TokenRecusado.Motivo.INVALIDO));
                 } catch (TokenRecusado e) {
                     requisicao.setAttribute(MOTIVO, e.motivo());
                 }
@@ -53,10 +61,10 @@ public class FiltroDeToken extends OncePerRequestFilter {
         cadeia.doFilter(requisicao, resposta);
     }
 
-    private static void autenticar(String usuario) {
+    private static void autenticar(Usuario usuario) {
         SecurityContext contexto = SecurityContextHolder.createEmptyContext();
         contexto.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                usuario, null, List.of(new SimpleGrantedAuthority("ROLE_CURADOR"))));
+                usuario.login(), null, List.of(new SimpleGrantedAuthority("ROLE_" + usuario.papel().name()))));
         SecurityContextHolder.setContext(contexto);
     }
 }
