@@ -110,6 +110,21 @@ export function validarLogin(valores) {
   return erros;
 }
 
+/* Mesmas regras da API (CadastroEntrada/UsuarioService), para avisar antes de enviar. */
+export function validarCadastro(valores) {
+  const erros = {};
+  const login = aparar(valores.login).toLowerCase();
+  if (!login) erros.login = OBRIGATORIO;
+  else if (!/^[a-z0-9._]{3,30}$/.test(login)) erros.login = 'use de 3 a 30 letras minúsculas, números, ponto ou sublinhado';
+  const nome = aparar(valores.nome);
+  if (!nome) erros.nome = OBRIGATORIO;
+  else if (nome.length < 2 || nome.length > 80) erros.nome = 'deve ter de 2 a 80 caracteres';
+  const bytes = new TextEncoder().encode(valores.senha ?? '').length;
+  if (!valores.senha) erros.senha = OBRIGATORIO;
+  else if (bytes < 8 || bytes > 72) erros.senha = 'deve ter de 8 a 72 caracteres';
+  return erros;
+}
+
 export function validarLocal(valores) {
   const erros = {};
   validarNome(valores.nome, erros);

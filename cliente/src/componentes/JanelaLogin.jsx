@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef } from 'react';
+import { Link } from 'react-router';
 import * as sessaoApi from '../api/sessao';
 import { useSessao } from '../contexto/Sessao';
 import { useAvisos } from '../contexto/Avisos';
@@ -12,7 +13,7 @@ const VAZIO = { usuario: '', senha: '' };
 const ORDEM = ['usuario', 'senha'];
 
 /*
- * Janela de login do curador, num <dialog> como a confirmação de exclusão.
+ * Janela de login, num <dialog> como a confirmação de exclusão.
  * O visitante nunca é obrigado a passar por ela (proposta 7.1): só abre pelo
  * botão "Entrar", numa tela de curador ou quando a API recusa a sessão.
  */
@@ -50,7 +51,7 @@ function Formulario({ motivo, aoFechar }) {
       aria-labelledby={idTitulo}
       onCancel={(evento) => { evento.preventDefault(); if (!envio.enviando) aoFechar(); }}
     >
-      <h3 id={idTitulo}>Entrar como curador</h3>
+      <h3 id={idTitulo}>Entrar</h3>
       {motivo && <p>{motivo}</p>}
       <form onSubmit={aoEnviar(enviar)} noValidate>
         <Campo id="login-usuario" rotulo="Usuário" obrigatorio erro={erroDe('usuario')}>
@@ -66,6 +67,9 @@ function Formulario({ motivo, aoFechar }) {
           </button>
           <button type="button" onClick={aoFechar} disabled={envio.enviando}>Cancelar</button>
         </div>
+        <p className="convite-cadastro">
+          Ainda não tem conta? <Link to="/cadastro" onClick={aoFechar}>Criar conta</Link>
+        </p>
       </form>
     </dialog>
   );

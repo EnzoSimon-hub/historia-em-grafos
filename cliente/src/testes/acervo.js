@@ -22,7 +22,11 @@ export const INGLATERRA = { id: 'LOC-0001', nome: 'Inglaterra', tipo: 'Reino', d
 export const YORK = { id: 'LOC-0002', nome: 'York', tipo: 'Cidade', descricao: null };
 
 /* Sessão de curador gravada no localStorage pelos testes que precisam escrever. */
-export const SESSAO_DE_TESTE = { usuario: 'curador', token: 'token-de-teste', expiraEm: '2999-01-01T00:00:00Z' };
+export const SESSAO_DE_TESTE = {
+  usuario: 'curador', nome: 'Curador', papel: 'CURADOR', token: 'token-de-teste', expiraEm: '2999-01-01T00:00:00Z'
+};
+/* Mesma sessão com outro papel (novato ou confiável), para as telas de contribuição. */
+export const sessaoCom = (papel, usuario = 'ana', nome = 'Ana Lima') => ({ ...SESSAO_DE_TESTE, usuario, nome, papel });
 
 /* Catálogo de relações como a API devolve em /api/relacoes/tipos (proposta 6.4). */
 const regra = (tipo, origem, destino) => ({ tipo, origem, destino });

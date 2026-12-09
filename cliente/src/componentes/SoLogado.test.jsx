@@ -4,7 +4,7 @@ import { renderizarEm } from '../testes/renderizar';
 import { problema, simularFetch } from '../testes/fetchFalso';
 import { BOSWORTH, HENRIQUE } from '../testes/acervo';
 
-const SESSAO_NOVA = { usuario: 'curador', token: 'token-novo', expiraEm: '2999-01-01T00:00:00Z' };
+const SESSAO_NOVA = { usuario: 'curador', nome: 'Curador', papel: 'CURADOR', token: 'token-novo', expiraEm: '2999-01-01T00:00:00Z' };
 const RECUSA = { status: 401, corpo: problema(401, 'Não autenticado', 'Sua sessão expirou. Entre de novo.') };
 
 function api(extras = {}) {
@@ -19,7 +19,7 @@ function api(extras = {}) {
   });
 }
 
-const janela = () => screen.getByRole('dialog', { name: 'Entrar como curador' });
+const janela = () => screen.getByRole('dialog', { name: 'Entrar' });
 
 async function entrarPelaJanela(usuario) {
   await usuario.type(within(janela()).getByLabelText(/Usuário/), 'curador');
@@ -27,11 +27,11 @@ async function entrarPelaJanela(usuario) {
   await usuario.click(within(janela()).getByRole('button', { name: 'Entrar' }));
 }
 
-describe('SoCurador', () => {
+describe('SoLogado', () => {
   it('visitante numa rota de curador vê a janela de login, não o formulário', async () => {
     api();
     const { usuario } = renderizarEm('/personagens/novo');
-    expect(within(janela()).getByText('Esta tela é do curador. Entre para continuar.')).toBeInTheDocument();
+    expect(within(janela()).getByText('Esta tela é para quem tem conta. Entre para continuar.')).toBeInTheDocument();
     expect(screen.queryByLabelText(/^Nome/)).not.toBeInTheDocument();
     await entrarPelaJanela(usuario);
     expect(await screen.findByLabelText(/^Nome/)).toBeInTheDocument();
@@ -84,7 +84,7 @@ describe('SoCurador', () => {
     await usuario.type(screen.getByLabelText(/^Nome/), 'Jaime I');
     await usuario.click(screen.getByRole('button', { name: 'Salvar personagem' }));
 
-    expect(await within(await screen.findByRole('dialog', { name: 'Entrar como curador' }))
+    expect(await within(await screen.findByRole('dialog', { name: 'Entrar' }))
       .findByText('Sua sessão expirou. Entre de novo.')).toBeInTheDocument();
     expect(screen.getByLabelText(/^Nome/)).toHaveValue('Jaime I');
 

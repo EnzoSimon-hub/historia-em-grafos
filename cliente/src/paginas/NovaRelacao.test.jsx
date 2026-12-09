@@ -105,7 +105,7 @@ describe('NovaRelacao', () => {
   it('visitante vê a janela de login em vez do formulário', async () => {
     api();
     renderizarEm('/relacoes/nova');
-    expect(screen.getByRole('dialog', { name: 'Entrar como curador' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 2, name: 'Nova relação' })).not.toBeInTheDocument();
   });
 });

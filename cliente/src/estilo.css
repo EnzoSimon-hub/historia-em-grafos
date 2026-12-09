@@ -1024,6 +1024,8 @@ dialog.dialogo::backdrop { background: rgba(0, 0, 0, 0.7); }
 /* A janela de login usa a moldura da confirmação, sem o vermelho de perigo. */
 dialog.dialogo-login { border-color: var(--gold-dim); min-width: min(360px, calc(100vw - 2 * var(--e-4))); }
 dialog.dialogo-login .campo input { width: 100%; }
+#raiz > header > .sessao a { color: var(--gold); }
+dialog.dialogo-login .convite-cadastro { margin-top: var(--e-3); font-size: 0.9rem; }
 
 @media (max-width: 560px) {
   /* Seis destinos no menu: três linhas de dois, sem item esticado. */

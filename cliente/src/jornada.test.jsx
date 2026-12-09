@@ -29,7 +29,7 @@ function apiEmMemoria() {
 
   function responder({ metodo, caminho, busca, corpo }) {
     const [, , recurso, id] = caminho.split('/');
-    if (caminho === '/api/sessao') return { corpo: { usuario: corpo.usuario, token: 'token-da-jornada', expiraEm: '2999-01-01T00:00:00Z' } };
+    if (caminho === '/api/sessao') return { corpo: { usuario: corpo.usuario, nome: 'Curador', papel: 'CURADOR', token: 'token-da-jornada', expiraEm: '2999-01-01T00:00:00Z' } };
     if (caminho === '/api/grafo') {
       return { corpo: { nos: todas().map(({ id: i, entidade, nome, ...atributos }) => ({ id: i, entidade, nome, atributos })), arestas: relacoes } };
     }
@@ -80,11 +80,11 @@ describe('jornadas completas', () => {
 
     /* Entrar */
     await usuario.click(screen.getByRole('button', { name: 'Entrar' }));
-    const janela = screen.getByRole('dialog', { name: 'Entrar como curador' });
+    const janela = screen.getByRole('dialog', { name: 'Entrar' });
     await usuario.type(within(janela).getByLabelText(/Usuário/), 'curador');
     await usuario.type(within(janela).getByLabelText(/Senha/), 'senha');
     await usuario.click(within(janela).getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByText('Curador: curador')).toBeInTheDocument();
+    expect(await screen.findByText('Curador (curador)')).toBeInTheDocument();
 
     /* Consultar e visualizar */
     await usuario.click(within(menu()).getByRole('link', { name: 'Personagens' }));

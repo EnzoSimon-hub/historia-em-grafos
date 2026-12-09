@@ -5,7 +5,7 @@ import { problema, simularFetch } from '../testes/fetchFalso';
 import { HENRIQUE } from '../testes/acervo';
 import { CHAVE_DA_SESSAO } from '../contexto/Sessao';
 
-const SESSAO = { usuario: 'curador', token: 'token-novo', expiraEm: '2999-01-01T00:00:00Z' };
+const SESSAO = { usuario: 'curador', nome: 'Curador', papel: 'CURADOR', token: 'token-novo', expiraEm: '2999-01-01T00:00:00Z' };
 
 function api(extras = {}) {
   return simularFetch({
@@ -17,7 +17,7 @@ function api(extras = {}) {
   });
 }
 
-const dialogo = () => screen.getByRole('dialog', { name: 'Entrar como curador' });
+const dialogo = () => screen.getByRole('dialog', { name: 'Entrar' });
 const posts = (falso) => falso.mock.calls.filter(([url, op]) => url.endsWith('/sessao') && op?.method === 'POST');
 
 async function abrirEPreencher(usuario, nome, senha) {
@@ -59,7 +59,7 @@ describe('JanelaLogin', () => {
     const falso = api();
     const { usuario } = renderizarEm('/personagens');
     await abrirEPreencher(usuario, 'curador', 'certa');
-    expect(await screen.findByText('Curador: curador')).toBeInTheDocument();
+    expect(await screen.findByText('Curador (curador)')).toBeInTheDocument();
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     expect(screen.getByText('Sessão iniciada como curador.')).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem(CHAVE_DA_SESSAO))).toEqual(SESSAO);
@@ -91,9 +91,9 @@ describe('JanelaLogin', () => {
     const { usuario } = renderizarEm(`/personagens/${HENRIQUE.id}`, { curador: true });
     await usuario.click(await screen.findByRole('button', { name: 'Excluir' }));
     await usuario.click(within(screen.getByRole('dialog', { name: /Excluir/ })).getByRole('button', { name: 'Excluir' }));
-    expect(await within(await screen.findByRole('dialog', { name: 'Entrar como curador' }))
+    expect(await within(await screen.findByRole('dialog', { name: 'Entrar' }))
       .findByText('Sua sessão expirou. Entre de novo.')).toBeInTheDocument();
-    expect(screen.queryByText('Curador: curador')).not.toBeInTheDocument();
+    expect(screen.queryByText('Curador (curador)')).not.toBeInTheDocument();
     expect(localStorage.getItem(CHAVE_DA_SESSAO)).toBeNull();
   });
 });
