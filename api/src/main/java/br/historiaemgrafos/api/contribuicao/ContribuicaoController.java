@@ -58,11 +58,18 @@ public class ContribuicaoController {
         return service.recusar(id, entrada.motivo(), QuemEsta.login());
     }
 
-    /** Refaz o parecer da IA agora (só o curador). */
+    /**
+     * Refaz o parecer da IA (só o curador). Responde 202 na hora, já sem o parecer
+     * antigo, e audita em segundo plano: Wikidata e IA podem levar mais que o
+     * tempo-limite do navegador. A fila mostra "Auditando…" e consulta de novo.
+     */
     @PostMapping("/{id}/auditar")
-    public ContribuicaoResposta auditar(@PathVariable String id) {
-        auditor.auditar(service.encontrar(id).id());
-        return service.buscar(id, QuemEsta.login(), Papel.CURADOR);
+    public ResponseEntity<ContribuicaoResposta> auditar(@PathVariable String id) {
+        String encontrada = service.encontrar(id).id();
+        service.limparParecer(encontrada);
+        ContribuicaoResposta resposta = service.buscar(encontrada, QuemEsta.login(), Papel.CURADOR);
+        auditor.auditarDepois(encontrada);
+        return ResponseEntity.accepted().body(resposta);
     }
 
     private Papel papel() {

@@ -43,6 +43,7 @@ public class Desfazedor {
     }
 
     static final String ALTERADO_DEPOIS = "alterado depois por outra pessoa";
+    public static final String RELACOES_DE_OUTROS = "tem relações criadas por outra pessoa";
 
     private final HistoricoRepository historico;
     private final PersonagemService personagens;
@@ -75,6 +76,10 @@ public class Desfazedor {
                 conflitos.add(new Conflito(r.id(), r.alvo(), ALTERADO_DEPOIS));
                 continue;
             }
+            if (temRelacoesDeOutros(r, login)) {
+                conflitos.add(new Conflito(r.id(), r.alvo(), RELACOES_DE_OUTROS));
+                continue;
+            }
             try {
                 restaurar(r);
                 historico.marcarDesfeito(r.id());
@@ -84,6 +89,23 @@ public class Desfazedor {
             }
         }
         return new Relatorio(desfeitos, conflitos);
+    }
+
+    /*
+     * Desfazer uma criação apaga a entidade com todas as relações dela. Se outra
+     * pessoa ligou algo a ela depois, apagar levaria junto o trabalho dessa pessoa:
+     * vira conflito. (As relações da própria pessoa já foram desfeitas antes, porque
+     * o desfazer vai do registro mais novo para o mais antigo.)
+     */
+    private boolean temRelacoesDeOutros(Registro r, String login) {
+        if (!r.operacao().name().startsWith("CRIAR_")) {
+            return false;
+        }
+        try {
+            return relacoes.listar(r.alvo()).stream().anyMatch(rel -> !login.equals(rel.autor()));
+        } catch (RecursoNaoEncontradoException e) {
+            return false;
+        }
     }
 
     /** Estado atual do alvo, no mesmo formato JSON do registro (null se não existe). */

@@ -157,11 +157,24 @@ class AuditorTest extends TesteDeIntegracao {
     }
 
     @Test
-    void auditarDeNovoPelaRota() throws Exception {
+    void auditarDeNovoPelaRotaRespondeNaHoraEAuditaEmSegundoPlano() throws Exception {
         String id = proporRelacao("pai e filho");
+        auditor.auditar(id);
+        juiz.resposta = new Julgamento("CONTRADITO", "Outro pai.", List.of("E1"));
+
+        /* Responde já, sem o parecer antigo: a fila mostra "Auditando…" e consulta de novo. */
         mvc.perform(post("/api/contribuicoes/" + id + "/auditar").with(curador()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.parecer.veredito").value("CONFIRMADO"));
+            .andExpect(status().isAccepted())
+            .andExpect(jsonPath("$.parecer").doesNotExist());
+
+        String veredito = null;
+        for (int i = 0; i < 50 && !"CONTRADITO".equals(veredito); i++) {
+            Thread.sleep(100);
+            String corpo = mvc.perform(get("/api/contribuicoes/" + id).with(curador()))
+                    .andReturn().getResponse().getContentAsString();
+            veredito = com.jayway.jsonpath.JsonPath.<String>read(corpo, "$.parecer.veredito");
+        }
+        assertThat(veredito).isEqualTo("CONTRADITO");
     }
 
     @Test
@@ -176,5 +189,15 @@ class AuditorTest extends TesteDeIntegracao {
             .andExpect(jsonPath("$[0].id").value(contradito))
             .andExpect(jsonPath("$[1].id").value(confirmado))
             .andExpect(jsonPath("$[2].id").value(semDados));
+    }
+
+    @Test
+    void comAuditoriaAutomaticaDesligadaOParecerSaiIndisponivel() throws Exception {
+        /* Os testes rodam com auditoria.ativa=false: sem isto a fila ficaria em "Auditando…" para sempre. */
+        String id = proporRelacao("pai e filho");
+        mvc.perform(get("/api/contribuicoes/" + id).with(curador()))
+            .andExpect(jsonPath("$.parecer.veredito").value("INDISPONIVEL"))
+            .andExpect(jsonPath("$.parecer.explicacao").value(Auditor.DESLIGADA));
+        assertThat(juiz.recebidos).isEmpty();
     }
 }

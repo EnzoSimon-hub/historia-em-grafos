@@ -51,6 +51,8 @@ public class Auditor {
     static final String SEM_CONEXAO = "Sem conexão com o Wikidata ou com a IA agora. Tente “Auditar de novo” mais tarde.";
     static final String IA_OCUPADA = "A IA está ocupada agora. Tente “Auditar de novo” em alguns minutos.";
     static final String RECUSOU = "A IA não quis avaliar esta contribuição. Revise à mão.";
+    static final String DESLIGADA =
+            "A auditoria automática está desligada neste servidor. Use “Auditar de novo” para pedir o parecer.";
     static final String FALHA_GERAL = "Não foi possível auditar agora. Tente “Auditar de novo” mais tarde.";
 
     /** Uma entidade do acervo a ser encontrada no Wikidata. */
@@ -88,6 +90,24 @@ public class Auditor {
         if (automatica) {
             auditar(proposta.id());
         }
+    }
+
+    /**
+     * Com a auditoria automática desligada, a contribuição já nasce com parecer
+     * "indisponível" (na mesma requisição, sem disputar com uma auditoria pedida
+     * depois): sem isso a fila mostraria "Auditando…" para sempre.
+     */
+    @EventListener
+    public void marcarSeDesligada(ContribuicaoProposta proposta) {
+        if (!automatica) {
+            contribuicoes.salvarParecer(proposta.id(), Parecer.indisponivel(DESLIGADA, relogio.instant()));
+        }
+    }
+
+    /** Audita em segundo plano (o "Auditar de novo" do curador não espera Wikidata e IA). */
+    @Async
+    public void auditarDepois(String id) {
+        auditar(id);
     }
 
     /** Audita agora e salva o parecer na contribuição. */

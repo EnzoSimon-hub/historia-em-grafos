@@ -94,6 +94,10 @@ public class ContribuicaoRepository {
                 .bindAll(Map.of("id", id, "parecer", parecer)).run();
     }
 
+    public void limparParecer(String id) {
+        neo4j.query("MATCH (c:Contribuicao {id: $id}) REMOVE c.parecer").bind(id).to("id").run();
+    }
+
     private static Contribuicao linha(Map<String, Object> l) {
         return new Contribuicao((String) l.get("id"), Operacao.valueOf((String) l.get("operacao")),
                 (String) l.get("alvo"), (String) l.get("dados"), (String) l.get("fonte"),

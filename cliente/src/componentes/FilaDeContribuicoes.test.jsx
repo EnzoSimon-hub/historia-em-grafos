@@ -105,3 +105,23 @@ describe('Fila de contribuições', () => {
     expect(screen.queryByRole('tab', { name: 'Pessoas' })).not.toBeInTheDocument();
   });
 });
+
+describe('Fila de contribuições — auditar de novo', () => {
+  it('a API responde 202 sem parecer; o item volta a "Auditando…" até o novo parecer chegar', async () => {
+    const fila = [RELACAO];
+    const falso = api([], {
+      'GET /api/contribuicoes': () => ({ corpo: [...fila] }),
+      'POST /api/contribuicoes/CON-0001/auditar': () => {
+        fila[0] = { ...RELACAO, parecer: null };
+        return { status: 202, corpo: fila[0] };
+      }
+    });
+    const { usuario } = renderizarEm('/painel?aba=fila', { curador: true });
+    const item = (await screen.findByText('Nova relação: Henrique VII —PAI_DE→ Elizabeth I')).closest('article');
+
+    await usuario.click(within(item).getByRole('button', { name: 'Auditar de novo' }));
+    expect(await screen.findByText('Auditando…')).toBeInTheDocument();
+    expect(screen.queryByText('A API demorou demais para responder.')).not.toBeInTheDocument();
+    expect(posts(falso, '/CON-0001/auditar')).toHaveLength(1);
+  });
+});

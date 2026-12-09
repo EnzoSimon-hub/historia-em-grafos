@@ -54,8 +54,11 @@ A confiança deixa de ser "acredite no site" e passa a ser **"confira você mesm
 - **Desfazer uma pessoa** percorre os registros dela, do mais novo para o mais antigo:
   - se o alvo ainda está exatamente como a pessoa deixou, volta ao estado anterior (criação → apaga;
     edição → volta os valores; exclusão → recria a entidade com as relações dela);
-  - se **outra pessoa alterou depois**, não mexe e devolve como conflito, para revisar à mão. Assim o
-    trabalho bom de terceiros nunca é apagado.
+  - se **outra pessoa alterou depois**, não mexe e devolve como conflito, para revisar à mão;
+  - desfazer uma **criação** apagaria a entidade com todas as relações dela. Se outra pessoa ligou algo
+    a ela depois, também vira conflito ("tem relações criadas por outra pessoa").
+
+  Assim o trabalho bom de terceiros nunca é apagado.
 - **Rebaixar vale na hora:** o papel é lido do banco a cada requisição, não fica gravado no token.
 
 ## 5. IA auditora
@@ -105,8 +108,11 @@ indisponível.
 
 - Credencial do Claude: `ant auth login` (ou a variável `ANTHROPIC_API_KEY`). Ela nunca fica no
   repositório.
-- `auditoria.ativa` (padrão `true`) audita cada contribuição nova em segundo plano. Com `false`, só o
-  botão "Auditar de novo" do curador consulta a IA.
+- `auditoria.ativa` (padrão `true`) audita cada contribuição nova em segundo plano. Com `false`, a
+  contribuição chega com o parecer "indisponível" (auditoria desligada), e só o botão "Auditar de novo"
+  do curador consulta a IA.
+- "Auditar de novo" responde na hora (202) e audita em segundo plano: Wikidata e IA podem levar mais
+  que o tempo-limite do navegador. O item mostra "Auditando…" até o parecer novo chegar.
 - As respostas do Wikidata ficam em cache em `api/config/cache-wikidata/` (fora do Git). Um ensaio
   antes da apresentação enche o cache, e a demonstração funciona mesmo com a rede ruim.
 
@@ -124,7 +130,7 @@ indisponível.
 | GET | `/api/contribuicoes/{id}` | dono ou curador | uma contribuição, com o estado atual do alvo e o parecer |
 | POST | `/api/contribuicoes/{id}/aprovar` | curador | publica com o autor original; se falhar (alvo sumiu), continua pendente |
 | POST | `/api/contribuicoes/{id}/recusar` | curador | `{motivo}` obrigatório |
-| POST | `/api/contribuicoes/{id}/auditar` | curador | refaz o parecer da IA |
+| POST | `/api/contribuicoes/{id}/auditar` | curador | 202 na hora, sem o parecer antigo; o novo é feito em segundo plano |
 | GET | `/api/historico?usuario=` | curador | registros com antes e depois, mais novos primeiro |
 
 As rotas de escrita de sempre aceitam `fonte` e gravam `autor`. Um novato recebe **403**: "Novatos
@@ -148,10 +154,10 @@ enviam mudanças como contribuição, para revisão." Os limites:
 
 ## 8. Como foi testado
 
-- **API:** 166 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
+- **API:** 169 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
   papel, fonte e autor, histórico, fila, desfazer com conflito e auditoria com Wikidata e IA falsos
   (nenhum teste chama a rede).
-- **Cliente:** 223 testes (Vitest + Testing Library). Incluem a jornada completa "cadastrar → propor →
+- **Cliente:** 224 testes (Vitest + Testing Library). Incluem a jornada completa "cadastrar → propor →
   curador aprova e promove → agora publica direto, com fonte e autor".
 - **Postman/Newman:** coleção nova
   [`docs/postman/contribuicoes.postman_collection.json`](postman/contribuicoes.postman_collection.json)

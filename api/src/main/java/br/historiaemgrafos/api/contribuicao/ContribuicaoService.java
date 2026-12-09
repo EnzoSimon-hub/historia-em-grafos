@@ -128,6 +128,11 @@ public class ContribuicaoService {
         repository.salvarParecer(id, json.writeValueAsString(parecer));
     }
 
+    /** Apaga o parecer (a fila volta a mostrar "Auditando…" até o novo sair). */
+    public void limparParecer(String id) {
+        repository.limparParecer(id);
+    }
+
     public Contribuicao encontrar(String id) {
         return repository.buscar(id).orElseThrow(() -> naoEncontrada(id));
     }

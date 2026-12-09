@@ -89,4 +89,37 @@ class DesfazerTest extends TesteDeIntegracao {
         mvc.perform(get("/api/historico").param("usuario", "bia").with(curador()))
             .andExpect(jsonPath("$[0].desfeito").value(true));
     }
+
+    @Test
+    void desfazerCriacaoNaoApagaRelacaoDeOutraPessoa() throws Exception {
+        String criada = mvc.perform(post("/api/personagens").with(confiavel("bia")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Ana Bolena\",\"fonte\":\"Ives\"}")).andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(criada, "$.id");
+        mvc.perform(put("/api/relacoes").with(curador()).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"origem\":\"" + id + "\",\"tipo\":\"NASCEU_EM\",\"destino\":\"LOC-0001\"}"))
+            .andExpect(status().isCreated());
+
+        mvc.perform(post("/api/usuarios/bia/desfazer").with(curador()))
+            .andExpect(jsonPath("$.desfeitos").value(0))
+            .andExpect(jsonPath("$.conflitos", hasSize(1)))
+            .andExpect(jsonPath("$.conflitos[0].alvo").value(id))
+            .andExpect(jsonPath("$.conflitos[0].motivo").value(Desfazedor.RELACOES_DE_OUTROS));
+        mvc.perform(get("/api/personagens/" + id)).andExpect(status().isOk());
+        mvc.perform(get("/api/relacoes").param("entidade", id)).andExpect(jsonPath("$", hasSize(1)));
+    }
+
+    @Test
+    void desfazerCriacaoComRelacaoPropriaApagaAsDuas() throws Exception {
+        String criada = mvc.perform(post("/api/personagens").with(confiavel("bia")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"nome\":\"Ana Bolena\",\"fonte\":\"Ives\"}")).andReturn().getResponse().getContentAsString();
+        String id = JsonPath.read(criada, "$.id");
+        mvc.perform(put("/api/relacoes").with(confiavel("bia")).contentType(MediaType.APPLICATION_JSON)
+                .content("{\"origem\":\"" + id + "\",\"tipo\":\"NASCEU_EM\",\"destino\":\"LOC-0001\",\"fonte\":\"Ives\"}"))
+            .andExpect(status().isCreated());
+        mvc.perform(post("/api/usuarios/bia/desfazer").with(curador()))
+            .andExpect(jsonPath("$.desfeitos").value(2))
+            .andExpect(jsonPath("$.conflitos", hasSize(0)));
+        mvc.perform(get("/api/personagens/" + id)).andExpect(status().isNotFound());
+    }
 }
