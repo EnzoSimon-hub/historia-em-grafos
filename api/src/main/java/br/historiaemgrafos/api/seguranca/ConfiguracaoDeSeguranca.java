@@ -14,6 +14,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
  *
  *   GET, HEAD, OPTIONS     → qualquer pessoa (leitura pública);
  *   POST /api/sessao       → qualquer pessoa (é o próprio login);
+ *   POST /api/usuarios     → qualquer pessoa (cadastro: a conta nasce novata);
  *   todo o resto           → só com token de curador válido.
  *
  * A API não guarda sessão no servidor: cada requisição traz o seu token. Por isso cookies,
@@ -34,6 +35,7 @@ public class ConfiguracaoDeSeguranca {
             .authorizeHttpRequests(regras -> regras
                 .requestMatchers("/error").permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/sessao").permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/usuarios").permitAll()
                 .requestMatchers(HttpMethod.GET, "/**").permitAll()
                 .requestMatchers(HttpMethod.HEAD, "/**").permitAll()
                 .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()

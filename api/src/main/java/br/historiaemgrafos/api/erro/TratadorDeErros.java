@@ -45,6 +45,16 @@ public class TratadorDeErros extends ResponseEntityExceptionHandler {
         return ResponseEntity.badRequest().body(corpo);
     }
 
+    /** Conflito com o que já está gravado (login em uso, contribuição já decidida...). */
+    @ExceptionHandler(ConflitoException.class)
+    public ResponseEntity<Object> conflitoDeNegocio(ConflitoException ex, WebRequest request) {
+        ProblemDetail corpo = corpo(HttpStatus.CONFLICT, "Conflito", ex.getMessage(), request);
+        if (!ex.getErros().isEmpty()) {
+            corpo.setProperty("erros", ex.getErros());
+        }
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(corpo);
+    }
+
     /** Login com usuário ou senha errados (Etapa 08). Mesmo formato do 401 do PortaoDeAcesso. */
     @ExceptionHandler(CredenciaisInvalidasException.class)
     public ResponseEntity<Object> credenciaisInvalidas(CredenciaisInvalidasException ex, WebRequest request) {

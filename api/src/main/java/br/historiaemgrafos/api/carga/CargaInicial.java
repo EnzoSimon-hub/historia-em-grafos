@@ -51,7 +51,8 @@ public class CargaInicial implements ApplicationRunner {
     static final List<String> RESTRICOES = List.of(
             "CREATE CONSTRAINT personagem_id IF NOT EXISTS FOR (p:Personagem) REQUIRE p.id IS UNIQUE",
             "CREATE CONSTRAINT evento_id IF NOT EXISTS FOR (e:Evento) REQUIRE e.id IS UNIQUE",
-            "CREATE CONSTRAINT local_id IF NOT EXISTS FOR (l:Local) REQUIRE l.id IS UNIQUE");
+            "CREATE CONSTRAINT local_id IF NOT EXISTS FOR (l:Local) REQUIRE l.id IS UNIQUE",
+            "CREATE CONSTRAINT usuario_login IF NOT EXISTS FOR (u:Usuario) REQUIRE u.login IS UNIQUE");
 
     private final PersonagemRepository personagens;
     private final EventoRepository eventos;
