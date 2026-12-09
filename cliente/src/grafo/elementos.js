@@ -3,7 +3,7 @@
  * isso testada sozinha. Decide a aparência de cada nó; desenho, física, zoom
  * e arraste ficam com a biblioteca (componentes/Grafo.jsx).
  *
- *   { nos: [{ id, entidade, nome, atributos }], arestas: [{ origem, tipo, destino, descricao }] }
+ *   { nos: [{ id, entidade, nome, atributos }], arestas: [{ origem, tipo, destino, descricao, fonte, autor }] }
  *     → { nos: [{ id, label, shape, color, … }], arestas: [{ id, from, to, label, … }] }
  *
  * Formas da proposta (seção 7.3): personagem = caixa na cor da dinastia,
@@ -80,16 +80,22 @@ export function paraElementos(grafo, ocultas = []) {
   const arestas = grafo.arestas.filter((a) => visiveis.has(a.origem) && visiveis.has(a.destino));
   return {
     nos: nos.map(montarNo),
-    arestas: arestas.map(({ origem, tipo, destino, descricao }) => ({
-      id: `${origem}|${tipo}|${destino}`,
-      from: origem,
-      to: destino,
-      tipo,
-      descricao,
-      label: tipo,
-      arrows: 'to',
-      color: { opacity: 1 },
-      ...(descricao ? { title: descricao } : {})
-    }))
+    arestas: arestas.map(({ origem, tipo, destino, descricao, fonte = null, autor = null }) => {
+      /* Dica ao passar o mouse: a descrição e, embaixo, de onde veio a informação. */
+      const dica = [descricao, fonte && `Fonte: ${fonte}`].filter(Boolean).join('\n');
+      return {
+        id: `${origem}|${tipo}|${destino}`,
+        from: origem,
+        to: destino,
+        tipo,
+        descricao,
+        fonte,
+        autor,
+        label: tipo,
+        arrows: 'to',
+        color: { opacity: 1 },
+        ...(dica ? { title: dica } : {})
+      };
+    })
   };
 }

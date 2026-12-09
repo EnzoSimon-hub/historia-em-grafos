@@ -4,7 +4,7 @@ import { useRecurso } from '../hooks/useRecurso';
 import { useEnvio } from '../hooks/useEnvio';
 import { useAvisos } from '../contexto/Avisos';
 import { useSessao } from '../contexto/Sessao';
-import { agruparConexoes } from '../dominio/conexoes';
+import { agruparConexoes, textoDaFonte } from '../dominio/conexoes';
 import { rotaDa } from '../dominio/entidades';
 import { Carregando } from './Carregando';
 import { MensagemErro } from './MensagemErro';
@@ -49,11 +49,12 @@ export function Conexoes({ entidadeId }) {
 
       {grupos.map((grupo) => (
         <ul key={grupo.chave} className="conexoes">
-          {grupo.itens.map(({ vizinho, descricao, relacao }) => (
+          {grupo.itens.map(({ vizinho, descricao, fonte, autor, relacao }) => (
             <li key={vizinho.id}>
               <span className="tipo-relacao">{grupo.rotulo}</span>
               <Link to={rotaDa(vizinho)}>{vizinho.nome}</Link>
               {descricao && <small>{descricao}</small>}
+              <small className="fonte-conexao">{textoDaFonte({ fonte, autor })}</small>
               {podePublicar && (
                 <button
                   type="button"

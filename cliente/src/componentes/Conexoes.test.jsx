@@ -99,3 +99,20 @@ describe('Conexoes', () => {
     expect(await screen.findByText('Nenhuma conexão registrada.')).toBeInTheDocument();
   });
 });
+
+describe('Conexões — fonte e autor', () => {
+  it('mostra a fonte e quem registrou; sem fonte, "Fonte não informada"', async () => {
+    simularFetch({
+      [`GET /api/personagens/${HENRIQUE.id}`]: { corpo: HENRIQUE },
+      'GET /api/relacoes': { corpo: [
+        { origem: P_HENRIQUE, tipo: 'LUTOU_CONTRA', destino: P_RICARDO, descricao: null, fonte: 'Ives 2004', autor: 'ana' },
+        { origem: P_EDMUNDO, tipo: 'PAI_DE', destino: P_HENRIQUE, descricao: null, fonte: null, autor: null }
+      ] }
+    });
+    renderizarEm(`/personagens/${HENRIQUE.id}`);
+    const lutou = (await within(await screen.findByRole('region', { name: 'Conexões' })).findByRole('link', { name: 'Ricardo III' })).closest('li');
+    expect(within(lutou).getByText('Fonte: Ives 2004 · por ana')).toBeInTheDocument();
+    const pai = screen.getByRole('link', { name: 'Edmundo Tudor' }).closest('li');
+    expect(within(pai).getByText('Fonte não informada')).toBeInTheDocument();
+  });
+});

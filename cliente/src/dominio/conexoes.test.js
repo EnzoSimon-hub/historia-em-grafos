@@ -14,7 +14,7 @@ describe('agruparConexoes', () => {
     const relacoes = [rel(HENRIQUE_VII, 'PAI_DE', HENRIQUE_VIII)];
     expect(agruparConexoes('PER-0001', relacoes)).toEqual([{
       chave: 'PAI_DE:saida', tipo: 'PAI_DE', direcao: 'saida', rotulo: 'PAI_DE →',
-      itens: [{ vizinho: HENRIQUE_VIII, descricao: null, relacao: { origem: 'PER-0001', tipo: 'PAI_DE', destino: 'PER-0002' } }]
+      itens: [{ vizinho: HENRIQUE_VIII, descricao: null, fonte: null, autor: null, relacao: { origem: 'PER-0001', tipo: 'PAI_DE', destino: 'PER-0002' } }]
     }]);
     const [grupo] = agruparConexoes('PER-0002', relacoes);
     expect(grupo.rotulo).toBe('PAI_DE ←');

@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router';
 import * as grafoApi from '../api/grafo';
 import { useRecurso } from '../hooks/useRecurso';
 import { ESPECIES, rotaDa } from '../dominio/entidades';
+import { textoDaFonte } from '../dominio/conexoes';
 import { paraElementos } from '../grafo/elementos';
 import { Grafo } from '../componentes/Grafo';
 import { Carregando } from '../componentes/Carregando';
@@ -11,6 +12,8 @@ import { ListaVazia } from '../componentes/ListaVazia';
 
 const PLURAL = { Personagem: 'Personagens', Evento: 'Eventos', Local: 'Locais' };
 const ROTULO_DO_ATRIBUTO = {
+  fonte: 'Fonte',
+  autor: 'Registrado por',
   dinastia: 'Dinastia', nascimento: 'Nascimento', morte: 'Morte', regiao: 'Região',
   data: 'Data', tipo: 'Tipo', descricao: 'Descrição'
 };
@@ -106,6 +109,7 @@ function Detalhes({ escolhido, dados, linha }) {
         <span className="etiqueta">Relação</span>
         <p>{linha(escolhido.dados)}</p>
         <p><small>{escolhido.dados.descricao ?? 'Sem descrição.'}</small></p>
+        <p><small>{textoDaFonte(escolhido.dados)}</small></p>
       </div>
     );
   }

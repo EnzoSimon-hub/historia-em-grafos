@@ -55,3 +55,21 @@ describe('paraElementos', () => {
     expect(paraElementos(grafo).arestas).toHaveLength(7);
   });
 });
+
+describe('paraElementos — fonte na aresta', () => {
+  it('o title da aresta leva a descrição e a fonte', async () => {
+    const { paraElementos } = await import('./elementos');
+    const grafo = {
+      nos: [{ id: 'A', entidade: 'Personagem', nome: 'A', atributos: {} }, { id: 'B', entidade: 'Personagem', nome: 'B', atributos: {} }],
+      arestas: [
+        { origem: 'A', tipo: 'PAI_DE', destino: 'B', descricao: 'pai e filho', fonte: 'Ives 2004', autor: 'ana' },
+        { origem: 'B', tipo: 'LUTOU_CONTRA', destino: 'A', descricao: null, fonte: 'Starkey', autor: null }
+      ]
+    };
+    const { arestas } = paraElementos(grafo, []);
+    expect(arestas[0].title).toBe('pai e filho\nFonte: Ives 2004');
+    expect(arestas[1].title).toBe('Fonte: Starkey');
+    expect(arestas[0].fonte).toBe('Ives 2004');
+    expect(arestas[0].autor).toBe('ana');
+  });
+});

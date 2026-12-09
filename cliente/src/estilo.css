@@ -1185,3 +1185,4 @@ div.vis-tooltip {
 .estado-pendente { color: var(--gold); }
 .estado-aprovada { color: #6aaa80; }
 .estado-recusada { color: #d06a6a; }
+.conexoes .fonte-conexao { color: var(--text-dim); font-style: italic; }
