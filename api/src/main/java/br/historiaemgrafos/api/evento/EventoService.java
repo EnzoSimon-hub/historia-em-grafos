@@ -58,4 +58,9 @@ public class EventoService {
     public Evento encontrar(String id) {
         return repository.findById(id).orElseThrow(() -> RecursoNaoEncontradoException.evento(id));
     }
+
+    /** Recria uma entidade excluída com o mesmo id e os mesmos valores (usado pelo desfazer). */
+    public EventoResposta restaurar(EventoResposta r) {
+        return EventoResposta.de(repository.inserir(r.id(), r.nome(), r.data(), r.descricao(), r.fonte(), r.autor()));
+    }
 }

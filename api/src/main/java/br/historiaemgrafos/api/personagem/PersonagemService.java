@@ -63,4 +63,9 @@ public class PersonagemService {
     private Personagem encontrar(String id) {
         return repository.findById(id).orElseThrow(() -> RecursoNaoEncontradoException.personagem(id));
     }
+
+    /** Recria uma entidade excluída com o mesmo id e os mesmos valores (usado pelo desfazer). */
+    public PersonagemResposta restaurar(PersonagemResposta r) {
+        return PersonagemResposta.de(repository.inserir(r.id(), r.nome(), r.dinastia(), r.nascimento(), r.morte(), r.regiao(), r.fonte(), r.autor()));
+    }
 }

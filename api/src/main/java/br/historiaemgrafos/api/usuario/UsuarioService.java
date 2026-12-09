@@ -1,6 +1,10 @@
 package br.historiaemgrafos.api.usuario;
 
+import br.historiaemgrafos.api.contribuicao.ContribuicaoRepository;
+import br.historiaemgrafos.api.contribuicao.Estado;
 import br.historiaemgrafos.api.erro.ConflitoException;
+import br.historiaemgrafos.api.erro.DadosInvalidosException;
+import br.historiaemgrafos.api.erro.RecursoNaoEncontradoException;
 import br.historiaemgrafos.api.erro.ErroDeCampo;
 import br.historiaemgrafos.api.validacao.ValidadorDeCampos;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -50,8 +54,25 @@ public class UsuarioService {
         }
     }
 
-    public List<UsuarioResposta> listar() {
-        return repository.todos().stream().map(UsuarioResposta::de).toList();
+    /** Todas as contas, com as contagens de contribuições de cada uma. */
+    public List<PessoaResposta> pessoas(ContribuicaoRepository contribuicoes) {
+        return repository.todos().stream().map(u -> new PessoaResposta(u.login(), u.nome(), u.papel(),
+                contribuicoes.contar(u.login(), Estado.APROVADA), contribuicoes.contar(u.login(), Estado.RECUSADA),
+                contribuicoes.contar(u.login(), Estado.PENDENTE), u.criadoEm())).toList();
+    }
+
+    /** Promove a confiável ou rebaixa a novato. O curador não muda por aqui, nem alguém vira curador. */
+    public Usuario mudarPapel(String login, Papel papel) {
+        if (papel == null) {
+            throw new DadosInvalidosException(List.of(new ErroDeCampo("papel", "é obrigatório")));
+        }
+        Usuario usuario = repository.buscar(login.trim().toLowerCase(Locale.ROOT))
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Não existe usuário com login " + login + "."));
+        if (usuario.papel() == Papel.CURADOR || papel == Papel.CURADOR) {
+            throw new ConflitoException("O papel do curador não muda por aqui.");
+        }
+        repository.mudarPapel(usuario.login(), papel);
+        return repository.buscar(usuario.login()).orElseThrow();
     }
 
     /** O usuário, se login e senha conferem. O BCrypt roda sempre, exista o login ou não. */

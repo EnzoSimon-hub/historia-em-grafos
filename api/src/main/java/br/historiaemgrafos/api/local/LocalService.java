@@ -58,4 +58,9 @@ public class LocalService {
     private Local encontrar(String id) {
         return repository.findById(id).orElseThrow(() -> RecursoNaoEncontradoException.local(id));
     }
+
+    /** Recria uma entidade excluída com o mesmo id e os mesmos valores (usado pelo desfazer). */
+    public LocalResposta restaurar(LocalResposta r) {
+        return LocalResposta.de(repository.inserir(r.id(), r.nome(), r.tipo(), r.descricao(), r.fonte(), r.autor()));
+    }
 }
