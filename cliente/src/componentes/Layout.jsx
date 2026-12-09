@@ -65,6 +65,7 @@ function AreaDaSessao() {
   return (
     <div className="sessao">
       <span>{nome} ({ROTULO_DO_PAPEL[papel]})</span>
+      <Link to="/minhas-contribuicoes">Minhas contribuições</Link>
       <button type="button" onClick={() => { sair(); avisar('Sessão encerrada.'); }}>Sair</button>
     </div>
   );

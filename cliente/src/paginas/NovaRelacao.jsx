@@ -7,19 +7,22 @@ import { useFormulario } from '../hooks/useFormulario';
 import { useAvisos } from '../contexto/Avisos';
 import { especiesDeDestino, tiposPermitidos } from '../dominio/catalogo';
 import { ESPECIES, rotaDa } from '../dominio/entidades';
-import { paraEntradaRelacao, validarRelacao } from '../validacao/regras';
+import { comFonte, paraEntradaRelacao, validarRelacao } from '../validacao/regras';
+import { ENVIADO_PARA_REVISAO, gravar } from '../api/escrita';
+import { useSessao } from '../contexto/Sessao';
+import { CampoFonte } from '../componentes/CampoFonte';
 import { Trilha } from '../componentes/Trilha';
 import { Carregando } from '../componentes/Carregando';
 import { MensagemErro } from '../componentes/MensagemErro';
 import { Campo } from '../componentes/Campo';
 import { ResumoErros, erroSemCampos } from '../componentes/ResumoErros';
 
-const ORDEM = ['origem', 'tipo', 'destino', 'descricao'];
+const ORDEM = ['origem', 'tipo', 'destino', 'descricao', 'fonte'];
 const MAXIMO_DESCRICAO = 300;
 const PLURAL = { Personagem: 'Personagens', Evento: 'Eventos', Local: 'Locais' };
 
 /*
- * /relacoes/nova — o curador liga duas entidades. As listas se estreitam em
+ * /relacoes/nova — liga duas entidades (o novato envia a ligação para revisão). As listas se estreitam em
  * cascata a partir do catálogo da API: a origem decide os tipos possíveis, e
  * o tipo decide as espécies de destino. ?origem=ID chega da ficha ("Criar relação").
  */
@@ -49,11 +52,13 @@ export function NovaRelacao() {
 function FormularioRelacao({ tipos, entidades, origemInicial }) {
   const navegar = useNavigate();
   const { avisar } = useAvisos();
-  const envio = useEnvio(relacoes.vincular);
+  const { papel } = useSessao();
+  const envio = useEnvio((entrada) => gravar(papel, 'VINCULAR_RELACAO', { dados: entrada }));
   const porId = new Map(entidades.map((entidade) => [entidade.id, entidade]));
-  const inicial = { origem: porId.has(origemInicial) ? origemInicial : '', tipo: '', destino: '', descricao: '' };
+  const inicial = { origem: porId.has(origemInicial) ? origemInicial : '', tipo: '', destino: '', descricao: '', fonte: '' };
+  const fonteObrigatoria = papel !== 'CURADOR';
   const { valores, alterar, definir, erroDe, aoEnviar, temErroDeCampo } =
-    useFormulario(inicial, validarRelacao, ORDEM, 'relacao', envio.errosDeCampo);
+    useFormulario(inicial, comFonte(validarRelacao, fonteObrigatoria), ORDEM, 'relacao', envio.errosDeCampo);
 
   const especieDe = (id) => porId.get(id)?.entidade;
   const destinoServe = (origem, tipo, destino) =>
@@ -72,10 +77,15 @@ function FormularioRelacao({ tipos, entidades, origemInicial }) {
   }
 
   async function salvar(validos) {
-    if (await envio.enviar(paraEntradaRelacao(validos))) {
-      avisar('Relação salva.');
-      navegar(rotaDa(porId.get(validos.origem)));
+    const resultado = await envio.enviar(paraEntradaRelacao(validos));
+    if (!resultado) return;
+    if (resultado.enviadaParaRevisao) {
+      avisar(ENVIADO_PARA_REVISAO);
+      navegar('/minhas-contribuicoes');
+      return;
     }
+    avisar('Relação salva.');
+    navegar(rotaDa(porId.get(validos.origem)));
   }
 
   const especiesDestino = especiesDeDestino(tipos, especieDe(valores.origem), valores.tipo);
@@ -113,9 +123,12 @@ function FormularioRelacao({ tipos, entidades, origemInicial }) {
         </Campo>
       </fieldset>
 
+      <CampoFonte prefixo="relacao" valor={valores.fonte} aoAlterar={alterar('fonte')} erro={erroDe('fonte')}
+                  obrigatoria={fonteObrigatoria} />
+
       <div className="acoes">
         <button type="submit" className="botao-principal" disabled={envio.enviando}>
-          {envio.enviando ? 'Salvando…' : 'Salvar relação'}
+          {envio.enviando ? 'Salvando…' : papel === 'NOVATO' ? 'Enviar para revisão' : 'Salvar relação'}
         </button>
         <Link className="botao" to={valores.origem ? rotaDa(porId.get(valores.origem)) : '/painel'}>Cancelar</Link>
       </div>

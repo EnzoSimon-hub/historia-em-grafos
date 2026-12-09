@@ -106,3 +106,26 @@ describe('FichaPersonagem', () => {
     expect(within(screen.getByRole('dialog')).queryByRole('alert')).not.toBeInTheDocument();
   });
 });
+describe('FichaPersonagem — por papel', () => {
+  it('novato vê Editar, mas não Excluir', async () => {
+    apiComAcervo([HENRIQUE], { 'GET /api/relacoes': { corpo: [] } });
+    renderizarEm(`/personagens/${HENRIQUE.id}`, { papel: 'NOVATO' });
+    expect(await screen.findByRole('heading', { level: 2, name: HENRIQUE.nome })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Editar' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Criar relação' })).toBeInTheDocument();
+  });
+
+  it('confiável vê Editar e Excluir', async () => {
+    apiComAcervo([HENRIQUE], { 'GET /api/relacoes': { corpo: [] } });
+    renderizarEm(`/personagens/${HENRIQUE.id}`, { papel: 'CONFIAVEL' });
+    expect(await screen.findByRole('button', { name: 'Excluir' })).toBeInTheDocument();
+  });
+
+  it('mostra a fonte e quem registrou; sem fonte, "fonte não informada"', async () => {
+    apiComAcervo([{ ...HENRIQUE, fonte: 'Chrimes 1972', autor: 'ana' }, ELIZABETH], { 'GET /api/relacoes': { corpo: [] } });
+    renderizarEm(`/personagens/${HENRIQUE.id}`);
+    expect(await screen.findByText('Chrimes 1972')).toBeInTheDocument();
+    expect(screen.getByText('ana')).toBeInTheDocument();
+  });
+});

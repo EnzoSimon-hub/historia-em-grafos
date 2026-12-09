@@ -16,6 +16,7 @@ import { TelaGrafo } from './paginas/TelaGrafo';
 import { Inicio } from './paginas/Inicio';
 import { Painel } from './paginas/Painel';
 import { Cadastro } from './paginas/Cadastro';
+import { MinhasContribuicoes } from './paginas/MinhasContribuicoes';
 
 /* Mapa de endereços → telas. Todas ficam dentro do Layout (cabeçalho e rodapé);
    as de criar, editar e nova relação ficam também dentro do SoLogado (qualquer conta). */
@@ -27,6 +28,7 @@ export function Rotas() {
         <Route path="grafo" element={<TelaGrafo />} />
         <Route path="painel" element={<Painel />} />
         <Route path="cadastro" element={<Cadastro />} />
+        <Route path="minhas-contribuicoes" element={<SoLogado><MinhasContribuicoes /></SoLogado>} />
         <Route path="personagens" element={<ListaPersonagens />} />
         <Route path="personagens/novo" element={<SoLogado><EdicaoPersonagem /></SoLogado>} />
         <Route path="personagens/:id" element={<FichaPersonagem />} />

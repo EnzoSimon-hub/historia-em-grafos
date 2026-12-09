@@ -12,10 +12,10 @@ import { ConfirmarExclusao } from '../componentes/ConfirmarExclusao';
 import { Ano } from '../componentes/Ano';
 import { Conexoes } from '../componentes/Conexoes';
 
-/* Visualizar: atributos e conexões de um personagem; o curador edita e exclui. */
+/* Visualizar: atributos, fonte e conexões. Qualquer conta propõe edição; confiável e curador excluem. */
 export function FichaPersonagem() {
   const { id } = useParams();
-  const { curador } = useSessao();
+  const { usuario, podePublicar } = useSessao();
   const navegar = useNavigate();
   const { avisar } = useAvisos();
   const { dados: personagem, carregando, erro, recarregar } = useRecurso(() => personagens.buscar(id), [id]);
@@ -49,10 +49,10 @@ export function FichaPersonagem() {
               </span>
               <h2>{personagem.nome}</h2>
             </div>
-            {curador && (
+            {usuario && (
               <div className="acoes" style={{ marginTop: 0 }}>
                 <Link className="botao" to={`/personagens/${personagem.id}/editar`}>Editar</Link>
-                <button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setConfirmando(true); }}>Excluir</button>
+                {podePublicar && (<button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setConfirmando(true); }}>Excluir</button>)}
               </div>
             )}
           </header>
@@ -72,6 +72,10 @@ export function FichaPersonagem() {
               <dd>{personagem.regiao ?? '—'}</dd>
               <dt>Identificador</dt>
               <dd><small>{personagem.id}</small></dd>
+              <dt>Fonte</dt>
+              <dd>{personagem.fonte ?? <small>fonte não informada</small>}</dd>
+              <dt>Registrado por</dt>
+              <dd>{personagem.autor ?? '—'}</dd>
             </dl>
           </section>
 

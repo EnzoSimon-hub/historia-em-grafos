@@ -2,18 +2,19 @@ import { Link } from 'react-router';
 import { Campo } from './Campo';
 import { ResumoErros } from './ResumoErros';
 import { useFormulario } from '../hooks/useFormulario';
-import { paraEntradaLocal, validarLocal } from '../validacao/regras';
+import { comFonte, paraEntradaLocal, validarLocal } from '../validacao/regras';
+import { CampoFonte } from './CampoFonte';
 
-const VAZIO = { nome: '', tipo: '', descricao: '' };
-const ORDEM = ['nome', 'tipo', 'descricao'];
+const VAZIO = { nome: '', tipo: '', descricao: '', fonte: '' };
+const ORDEM = ['nome', 'tipo', 'descricao', 'fonte'];
 const MAXIMO_DESCRICAO = 500;
 
 export function FormularioLocal({
   inicial = VAZIO, aoEnviar, enviando = false, errosDoServidor = {}, erroGeral = null,
-  rotuloEnviar, destinoCancelar
+  rotuloEnviar, destinoCancelar, fonteObrigatoria = false
 }) {
   const { valores, alterar, erroDe, aoEnviar: validarEEnviar, temErroDeCampo } =
-    useFormulario(inicial, validarLocal, ORDEM, 'local', errosDoServidor);
+    useFormulario(inicial, comFonte(validarLocal, fonteObrigatoria), ORDEM, 'local', errosDoServidor);
 
   return (
     <form onSubmit={validarEEnviar((validos) => aoEnviar(paraEntradaLocal(validos)))} noValidate>
@@ -34,6 +35,9 @@ export function FormularioLocal({
           <textarea rows={4} maxLength={MAXIMO_DESCRICAO} value={valores.descricao} onChange={alterar('descricao')} />
         </Campo>
       </fieldset>
+
+      <CampoFonte prefixo="local" valor={valores.fonte} aoAlterar={alterar('fonte')} erro={erroDe('fonte')}
+                  obrigatoria={fonteObrigatoria} />
 
       <div className="acoes">
         <button type="submit" className="botao-principal" disabled={enviando}>

@@ -16,7 +16,7 @@ import { MensagemErro } from './MensagemErro';
  * atributos da ficha continuam na tela.
  */
 export function Conexoes({ entidadeId }) {
-  const { curador } = useSessao();
+  const { usuario, podePublicar } = useSessao();
   const { avisar } = useAvisos();
   const { dados, carregando, erro, recarregar } = useRecurso(() => relacoes.daEntidade(entidadeId), [entidadeId]);
   const remocao = useEnvio(async (relacao) => {
@@ -37,7 +37,7 @@ export function Conexoes({ entidadeId }) {
     <section aria-labelledby="titulo-conexoes">
       <div className="barra">
         <h3 id="titulo-conexoes">Conexões</h3>
-        {curador && (
+        {usuario && (
           <Link className="botao" to={`/relacoes/nova?origem=${encodeURIComponent(entidadeId)}`}>Criar relação</Link>
         )}
       </div>
@@ -54,7 +54,7 @@ export function Conexoes({ entidadeId }) {
               <span className="tipo-relacao">{grupo.rotulo}</span>
               <Link to={rotaDa(vizinho)}>{vizinho.nome}</Link>
               {descricao && <small>{descricao}</small>}
-              {curador && (
+              {podePublicar && (
                 <button
                   type="button"
                   className="botao-perigo"

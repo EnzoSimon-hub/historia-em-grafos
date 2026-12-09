@@ -66,7 +66,7 @@ describe('conversões de personagem', () => {
 
   it('valoresDoPersonagem prepara o formulário a partir da API', () => {
     expect(valoresDoPersonagem({ id: 'PER-0001', nome: 'Henrique VII', dinastia: null, nascimento: 1457, morte: null, regiao: 'Inglaterra' }))
-      .toEqual({ nome: 'Henrique VII', dinastia: '', regiao: 'Inglaterra', nascimento: '1457', morte: '' });
+      .toEqual({ nome: 'Henrique VII', dinastia: '', regiao: 'Inglaterra', nascimento: '1457', morte: '', fonte: '' });
   });
 });
 
@@ -108,6 +108,18 @@ describe('locais', () => {
     expect(paraEntradaLocal({ nome: '  York ', tipo: ' ', descricao: 'Cidade murada' }))
       .toEqual({ nome: 'York', tipo: null, descricao: 'Cidade murada' });
     expect(valoresDoLocal({ id: 'LOC-0002', nome: 'York', tipo: null, descricao: null }))
-      .toEqual({ nome: 'York', tipo: '', descricao: '' });
+      .toEqual({ nome: 'York', tipo: '', descricao: '', fonte: '' });
+  });
+});
+
+describe('fonte', () => {
+  it('obrigatória para quem não é curador, até 300 caracteres', async () => {
+    const { validarFonte, paraEntradaLocal } = await import('./regras');
+    expect(validarFonte('', true)).toEqual({ fonte: 'é obrigatória' });
+    expect(validarFonte('', false)).toEqual({});
+    expect(validarFonte('x'.repeat(301), false)).toEqual({ fonte: 'deve ter no máximo 300 caracteres' });
+    expect(paraEntradaLocal({ nome: 'York', tipo: '', descricao: '', fonte: ' Ives ' })).toEqual({
+      nome: 'York', tipo: null, descricao: null, fonte: 'Ives'
+    });
   });
 });

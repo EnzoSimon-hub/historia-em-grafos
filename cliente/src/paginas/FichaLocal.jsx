@@ -11,10 +11,10 @@ import { FalhaDaConsulta } from '../componentes/FalhaDaConsulta';
 import { ConfirmarExclusao } from '../componentes/ConfirmarExclusao';
 import { Conexoes } from '../componentes/Conexoes';
 
-/* Visualizar um local: atributos e conexões; o curador edita e exclui. */
+/* Visualizar um local: atributos, fonte e conexões. Qualquer conta propõe edição; confiável e curador excluem. */
 export function FichaLocal() {
   const { id } = useParams();
-  const { curador } = useSessao();
+  const { usuario, podePublicar } = useSessao();
   const navegar = useNavigate();
   const { avisar } = useAvisos();
   const { dados: local, carregando, erro, recarregar } = useRecurso(() => locais.buscar(id), [id]);
@@ -46,10 +46,10 @@ export function FichaLocal() {
               <span className="etiqueta etiqueta-local">Local{local.tipo && ` · ${local.tipo}`}</span>
               <h2>{local.nome}</h2>
             </div>
-            {curador && (
+            {usuario && (
               <div className="acoes" style={{ marginTop: 0 }}>
                 <Link className="botao" to={`/locais/${local.id}/editar`}>Editar</Link>
-                <button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setConfirmando(true); }}>Excluir</button>
+                {podePublicar && (<button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setConfirmando(true); }}>Excluir</button>)}
               </div>
             )}
           </header>
@@ -65,6 +65,10 @@ export function FichaLocal() {
               <dd>{local.descricao ?? '—'}</dd>
               <dt>Identificador</dt>
               <dd><small>{local.id}</small></dd>
+              <dt>Fonte</dt>
+              <dd>{local.fonte ?? <small>fonte não informada</small>}</dd>
+              <dt>Registrado por</dt>
+              <dd>{local.autor ?? '—'}</dd>
             </dl>
           </section>
 
