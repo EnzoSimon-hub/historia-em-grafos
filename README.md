@@ -63,6 +63,14 @@ banco, as entidades, o relacionamento e a criação do banco, em [`docs/etapa-07
 Na coleção, troque as variáveis `usuario` e `senha` pelas do `local.properties` (no newman:
 `--env-var usuario=... --env-var senha=...`).
 
+**Contribuições (depois da Etapa 08).** Qualquer pessoa pode criar conta: novatos enviam mudanças
+para uma fila de revisão, e o curador aprova, recusa, promove a confiável ou desfaz. A IA auditora
+confere cada proposta no Wikidata; ela precisa de uma credencial do Claude no ambiente
+(`ant auth login`, ou a variável `ANTHROPIC_API_KEY`). Sem credencial, a fila funciona normalmente e
+o parecer aparece como "indisponível". Rotas, telas e decisões estão em
+[`docs/contribuicoes.md`](docs/contribuicoes.md); a coleção Postman dessas rotas é
+[`docs/postman/contribuicoes.postman_collection.json`](docs/postman/contribuicoes.postman_collection.json).
+
 **Leitura é pública; toda escrita exige login.** `POST /api/sessao` com `{"usuario", "senha"}`
 devolve um token que vale 2 horas; as requisições de escrita o enviam no cabeçalho
 `Authorization: Bearer <token>`. Sem token, ou com token vencido ou inválido, a resposta é 401.
@@ -168,6 +176,7 @@ As tecnologias podem ser ajustadas ao longo do semestre, mantida a coerência da
 | [`docs/etapa-06.md`](docs/etapa-06.md) | **Etapa 06 — API REST da aplicação.** Arquitetura, endpoints, validações, códigos HTTP, formato único de erro, exemplos reais de requisição e resposta, instruções de execução, coleção Postman e 33 testes automatizados. |
 | [`docs/etapa-07.md`](docs/etapa-07.md) | **Etapa 07 — Persistência e CRUD com banco de dados.** Escolha do Neo4j, modelo do banco, entidades `Personagem` e `Evento`, relação `PARTICIPOU_DA`, criação do banco, separação entre API e banco, erros de persistência (409/503), exemplos CRUD com o Cypher equivalente, persistência entre reinicializações e 59 testes automatizados. |
 | [`docs/etapa-08.md`](docs/etapa-08.md) | **Etapa 08 — Aplicação com framework front-end.** O sistema completo em React: como o React organiza componentes (árvore, reutilização, comunicação) e estado (local, hooks próprios, Context + `useReducer`, URL), login do curador, grafo de conexões, consumo da API, carregamento e erros, formulários, atualização após o CRUD, as jornadas completas, 194 testes e 19 capturas. |
+| [`docs/contribuicoes.md`](docs/contribuicoes.md) | **Contribuições e confiança (depois da Etapa 08).** Contas abertas com confiança conquistada (novato → confiável → curador), fila de revisão, fonte e autor em tudo, histórico com desfazer por pessoa e a IA auditora que confere cada proposta no Wikidata — com o porquê de cada escolha, as rotas novas, os testes, 11 capturas e as melhorias futuras. |
 
 ---
 
@@ -216,16 +225,18 @@ historia-em-grafos/
 │   ├── etapa-06.md                    → documentação da API REST (Etapa 06)
 │   ├── etapa-07.md                    → documentação da persistência e do banco (Etapa 07)
 │   ├── etapa-08.md                    → documentação do sistema completo em React (Etapa 08)
+│   ├── contribuicoes.md               → contribuições, confiança e IA auditora (depois da Etapa 08)
 │   ├── banco/
 │   │   └── esquema.cypher             → restrições do banco (a API também as cria ao subir)
-│   ├── postman/                       → coleção Postman da API
+│   ├── postman/                       → coleções Postman da API (acervo e contribuições)
 │   └── evidencias/
 │       ├── etapa-03/                  → 9 capturas: 3 telas x 3 viewports
 │       ├── etapa-04/                  → 14 capturas das funcionalidades interativas
 │       ├── etapa-05/                  → 13 capturas de consulta, envio, carregamento e erro
 │       ├── etapa-06/                  → capturas da API, relatório do newman e consulta ao Neo4j
 │       ├── etapa-07/                  → capturas, newman, persistência após reinício e modelo do banco
-│       └── etapa-08/                  → 19 capturas do sistema contra a API real e a saída dos testes
+│       ├── etapa-08/                  → 19 capturas do sistema contra a API real e a saída dos testes
+│       └── contribuicoes/             → 11 capturas da fila e da confiança, newman e saída dos testes
 └── web/                               → protótipo da interface (Etapas 02 a 05)
     ├── index.html                     → página inicial
     ├── grafo.html                     → grafo de conexões

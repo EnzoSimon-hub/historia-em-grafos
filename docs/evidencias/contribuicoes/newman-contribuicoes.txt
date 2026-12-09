@@ -1,0 +1,173 @@
+(node:14056) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+História em Grafos — Contribuições e confiança
+
+□ 0. Contas
+└ Criar conta (201, novato)
+  POST http://localhost:8080/api/usuarios [201 Created, 430B, 98ms]
+  √  201 Created
+  √  começa como novato
+
+└ Criar a mesma conta de novo (409)
+  POST http://localhost:8080/api/usuarios [409 Conflict, 515B, 17ms]
+  √  409 Conflict
+  √  mensagem
+
+└ Senha curta (400)
+  POST http://localhost:8080/api/usuarios [400 Bad Request, 516B, 5ms]
+  √  400 Bad Request
+  √  campo senha
+
+└ Entrar como novata
+  POST http://localhost:8080/api/sessao [200 OK, 576B, 72ms]
+  √  200 OK
+  √  papel NOVATO
+
+└ Entrar como curador
+  POST http://localhost:8080/api/sessao [200 OK, 571B, 74ms]
+  √  200 OK
+  √  papel CURADOR
+
+□ 1. Fila de revisão
+└ Novata tenta escrever direto (403)
+  POST http://localhost:8080/api/personagens [403 Forbidden, 518B, 10ms]
+  √  403 Forbidden
+  √  mensagem
+
+└ Propor sem fonte (400)
+  POST http://localhost:8080/api/contribuicoes [400 Bad Request, 507B, 20ms]
+  √  400 Bad Request
+  √  fonte é obrigatória
+
+└ Propor exclusão (400: novato não exclui)
+  POST http://localhost:8080/api/contribuicoes [400 Bad Request, 517B, 11ms]
+  √  400 Bad Request
+  √  operação
+
+└ Propor relação com fonte (201, pendente)
+  POST http://localhost:8080/api/contribuicoes [201 Created, 831B, 105ms]
+  √  201 Created
+  √  PENDENTE
+
+└ Propor edição (201)
+  POST http://localhost:8080/api/contribuicoes [201 Created, 935B, 69ms]
+  √  201 Created
+
+└ A proposta ainda não está no acervo
+  GET http://localhost:8080/api/relacoes?entidade=PER-0005 [200 OK, 740B, 14ms]
+  √  200 OK
+  √  sem PAI_DE para PER-0004
+
+└ Novata vê as suas
+  GET http://localhost:8080/api/contribuicoes [200 OK, 1.75kB, 79ms]
+  √  200 OK
+  √  só as dela
+
+└ Curador vê a fila com o parecer da IA
+  GET http://localhost:8080/api/contribuicoes?estado=PENDENTE [200 OK, 1.75kB, 49ms]
+  √  200 OK
+  √  parecer é categoria, não nota
+
+└ Novata não aprova (403)
+  POST http://localhost:8080/api/contribuicoes/CON-0002/aprovar [403 Forbidden, 507B, 9ms]
+  √  403 Forbidden
+  √  mensagem
+
+└ Aprovar a relação (200)
+  POST http://localhost:8080/api/contribuicoes/CON-0002/aprovar [200 OK, 1.27kB, 151ms]
+  √  200 OK
+  √  APROVADA
+
+└ Aprovar de novo (409)
+  POST http://localhost:8080/api/contribuicoes/CON-0002/aprovar [409 Conflict, 479B, 13ms]
+  √  409 Conflict
+  √  mensagem
+
+└ Relação publicada com fonte e autor
+  GET http://localhost:8080/api/relacoes?entidade=PER-0005 [200 OK, 978B, 13ms]
+  √  200 OK
+  √  autor é a novata
+  √  fonte
+
+└ Recusar sem motivo (400)
+  POST http://localhost:8080/api/contribuicoes/CON-0003/recusar [400 Bad Request, 525B, 10ms]
+  √  400 Bad Request
+
+└ Recusar com motivo (200)
+  POST http://localhost:8080/api/contribuicoes/CON-0003/recusar [200 OK, 1.12kB, 122ms]
+  √  200 OK
+  √  RECUSADA com motivo
+
+□ 2. Pessoas, histórico e desfazer
+└ Novata não vê as pessoas (403)
+  GET http://localhost:8080/api/usuarios [403 Forbidden, 485B, 8ms]
+  √  403 Forbidden
+
+└ Pessoas com o histórico
+  GET http://localhost:8080/api/usuarios [200 OK, 754B, 54ms]
+  √  200 OK
+  √  1 aprovada e 1 recusada
+
+└ Promover a confiável
+  PUT http://localhost:8080/api/usuarios/ana856207/papel [200 OK, 472B, 89ms]
+  √  200 OK
+  √  CONFIAVEL
+
+└ Confiável publica direto (201, com autor)
+  POST http://localhost:8080/api/personagens [201 Created, 520B, 135ms]
+  √  201 Created
+  √  autor
+
+└ Confiável sem fonte (400)
+  POST http://localhost:8080/api/personagens [400 Bad Request, 505B, 13ms]
+  √  400 Bad Request
+
+└ Histórico da pessoa (antes e depois)
+  GET http://localhost:8080/api/historico?usuario=ana856207 [200 OK, 1.11kB, 16ms]
+  √  200 OK
+  √  mais novo primeiro
+  √  veio de contribuição
+
+└ Rebaixar (vale na hora)
+  PUT http://localhost:8080/api/usuarios/ana856207/papel [200 OK, 469B, 56ms]
+  √  200 OK
+
+└ Mesmo token, agora 403
+  POST http://localhost:8080/api/personagens [403 Forbidden, 518B, 8ms]
+  √  403 Forbidden
+
+└ Desfazer tudo da pessoa
+  POST http://localhost:8080/api/usuarios/ana856207/desfazer [200 OK, 356B, 145ms]
+  √  200 OK
+  √  2 desfeitos, sem conflito
+
+└ Personagem desfeito sumiu (404)
+  GET http://localhost:8080/api/personagens/PER-0007 [404 Not Found, 487B, 13ms]
+  √  404 Not Found
+
+└ Relação desfeita sumiu
+  GET http://localhost:8080/api/relacoes?entidade=PER-0005 [200 OK, 740B, 14ms]
+  √  200 OK
+  √  sem PAI_DE para PER-0004
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                30 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                30 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                55 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 3.9s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 11.27kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 49ms [min: 5ms, max: 151ms, s.d.: 46ms] │
+└────────────────────────────────────────────────────────────────┘
