@@ -13,10 +13,11 @@ public record RelacaoEntrada(
         @NotBlank(message = "é obrigatório") String origem,
         @NotBlank(message = "é obrigatório") String tipo,
         @NotBlank(message = "é obrigatório") String destino,
-        @Size(max = 300, message = "deve ter no máximo 300 caracteres") String descricao) {
+        @Size(max = 300, message = "deve ter no máximo 300 caracteres") String descricao,
+        @Size(max = 300, message = "deve ter no máximo 300 caracteres") String fonte) {
 
     /** Ordem dos campos nas respostas de erro. */
-    static final List<String> ORDEM = List.of("origem", "tipo", "destino", "descricao");
+    static final List<String> ORDEM = List.of("origem", "tipo", "destino", "descricao", "fonte");
 
     public RelacaoEntrada {
         origem = aparado(origem);
@@ -25,6 +26,10 @@ public record RelacaoEntrada(
         descricao = aparado(descricao);
         if (descricao != null && descricao.isEmpty()) {
             descricao = null;
+        }
+        fonte = aparado(fonte);
+        if (fonte != null && fonte.isEmpty()) {
+            fonte = null;
         }
     }
 

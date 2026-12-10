@@ -24,7 +24,7 @@ public class RelacaoRepository {
             RETURN a.id AS origemId, a.nome AS origemNome, %s AS origemEntidade,
                    coalesce(r.tipo, type(r)) AS tipo,
                    b.id AS destinoId, b.nome AS destinoNome, %s AS destinoEntidade,
-                   r.descricao AS descricao
+                   r.descricao AS descricao, r.fonte AS fonte, r.autor AS autor
             """.formatted(especie("a"), especie("b"));
 
     private static final String ORDEM = " ORDER BY tipo, origemNome, destinoNome";
@@ -69,13 +69,20 @@ public class RelacaoRepository {
      * Devolve true se criou. As duas entidades precisam existir (o serviço confere antes).
      */
     public boolean vincular(String origem, RegraDoCatalogo regra, String destino, String descricao) {
+        return vincular(origem, regra, destino, descricao, null, null);
+    }
+
+    /** Como o de cima, gravando também a fonte e o autor na aresta. */
+    public boolean vincular(String origem, RegraDoCatalogo regra, String destino, String descricao,
+                            String fonte, String autor) {
         boolean existia = buscar(origem, regra, destino).isPresent();
         neo4j.query("""
                         MATCH (a:%s {id: $origem})
                         MATCH (b:%s {id: $destino})
                         MERGE (a)-[r:%s]->(b)
-                        SET r.descricao = $descricao""".formatted(regra.origem(), regra.destino(), aresta(regra)))
-                .bindAll(parametros(origem, regra, destino, descricao))
+                        SET r.descricao = $descricao, r.fonte = $fonte, r.autor = $autor"""
+                        .formatted(regra.origem(), regra.destino(), aresta(regra)))
+                .bindAll(comAutoria(parametros(origem, regra, destino, descricao), fonte, autor))
                 .run();
         return !existia;
     }
@@ -103,6 +110,12 @@ public class RelacaoRepository {
         return "head([rotulo IN labels(" + no + ") WHERE rotulo IN ['Personagem', 'Evento', 'Local']])";
     }
 
+    private static Map<String, Object> comAutoria(Map<String, Object> p, String fonte, String autor) {
+        p.put("fonte", fonte);
+        p.put("autor", autor);
+        return p;
+    }
+
     /** HashMap porque Map.of não aceita null (descrição ausente). */
     private static Map<String, Object> parametros(String origem, RegraDoCatalogo regra, String destino, String descricao) {
         Map<String, Object> p = new HashMap<>();
@@ -118,7 +131,7 @@ public class RelacaoRepository {
                 new Ponta(texto(l, "origemId"), texto(l, "origemNome"), texto(l, "origemEntidade")),
                 texto(l, "tipo"),
                 new Ponta(texto(l, "destinoId"), texto(l, "destinoNome"), texto(l, "destinoEntidade")),
-                texto(l, "descricao"));
+                texto(l, "descricao"), texto(l, "fonte"), texto(l, "autor"));
     }
 
     private static String texto(Map<String, Object> linha, String coluna) {

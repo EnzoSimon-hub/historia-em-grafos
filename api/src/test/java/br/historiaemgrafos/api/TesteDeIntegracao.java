@@ -10,6 +10,11 @@ import org.springframework.data.neo4j.core.Neo4jClient;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import br.historiaemgrafos.api.seguranca.ServicoDeTokens;
+import br.historiaemgrafos.api.usuario.CadastroEntrada;
+import br.historiaemgrafos.api.usuario.GarantirCurador;
+import br.historiaemgrafos.api.usuario.Papel;
+import br.historiaemgrafos.api.usuario.UsuarioRepository;
+import br.historiaemgrafos.api.usuario.UsuarioService;
 import org.testcontainers.neo4j.Neo4jContainer;
 
 /**
@@ -24,7 +29,8 @@ import org.testcontainers.neo4j.Neo4jContainer;
 @SpringBootTest(properties = {
         "curador.usuario=curador",
         "curador.senha=senha-de-teste",
-        "token.chave=" + TesteDeIntegracao.CHAVE_DE_TESTE
+        "token.chave=" + TesteDeIntegracao.CHAVE_DE_TESTE,
+        "auditoria.ativa=false"
 })
 @AutoConfigureMockMvc
 public abstract class TesteDeIntegracao {
@@ -48,6 +54,33 @@ public abstract class TesteDeIntegracao {
     @Autowired
     protected ServicoDeTokens tokens;
 
+    @Autowired
+    protected GarantirCurador garantirCurador;
+
+    @Autowired
+    protected UsuarioService usuarios;
+
+    @Autowired
+    protected UsuarioRepository repositorioDeUsuarios;
+
+    /** Requisição de um novato (cria a conta se ainda não existir). */
+    protected RequestPostProcessor novato(String login) {
+        return comPapel(login, Papel.NOVATO);
+    }
+
+    /** Requisição de alguém confiável (cria a conta se ainda não existir). */
+    protected RequestPostProcessor confiavel(String login) {
+        return comPapel(login, Papel.CONFIAVEL);
+    }
+
+    protected RequestPostProcessor comPapel(String login, Papel papel) {
+        if (repositorioDeUsuarios.buscar(login).isEmpty()) {
+            usuarios.cadastrar(new CadastroEntrada(login, "Pessoa " + login, "segredo123"));
+        }
+        repositorioDeUsuarios.mudarPapel(login, papel);
+        return autorizacao("Bearer " + tokens.emitir(login).token());
+    }
+
     /** Chave de assinatura dos testes (a mesma passada em token.chave acima). */
     protected static final String CHAVE_DE_TESTE = "chave-de-teste-com-mais-de-32-caracteres";
 
@@ -69,5 +102,6 @@ public abstract class TesteDeIntegracao {
     protected void restaurarAcervo() {
         neo4j.query("MATCH (n) DETACH DELETE n").run();
         cargaInicial.carregarSeVazio();
+        garantirCurador.executar();
     }
 }

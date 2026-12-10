@@ -11,7 +11,7 @@ import { CartaoPersonagem } from '../componentes/CartaoPersonagem';
 /* Consulta: a busca fica na URL (?nome=), então recarregar a página ou usar
    o botão Voltar mantém o filtro, e cada busca é uma nova chamada à API. */
 export function ListaPersonagens() {
-  const { curador } = useSessao();
+  const { usuario } = useSessao();
   const [parametros, setParametros] = useSearchParams();
   const nome = parametros.get('nome') ?? '';
   const { dados, carregando, erro, recarregar } = useRecurso(() => personagens.listar(nome), [nome]);
@@ -22,7 +22,7 @@ export function ListaPersonagens() {
     <>
       <div className="barra">
         <h2>Personagens</h2>
-        {curador && (
+        {usuario && (
           <div className="acoes" style={{ marginTop: 0 }}>
             <Link className="botao botao-principal" to="/personagens/novo">+ Novo personagem</Link>
           </div>

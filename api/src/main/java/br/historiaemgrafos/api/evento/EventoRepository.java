@@ -17,6 +17,11 @@ public interface EventoRepository extends Neo4jRepository<Evento, String> {
     Integer maiorNumero();
 
     /** Grava com CREATE: um id repetido viola a restrição única em vez de sobrescrever. */
-    @Query("CREATE (e:Evento {id: $id, nome: $nome, data: $data, descricao: $descricao}) RETURN e")
-    Evento inserir(String id, String nome, String data, String descricao);
+    @Query("CREATE (e:Evento {id: $id, nome: $nome, data: $data, descricao: $descricao, fonte: $fonte, autor: $autor}) RETURN e")
+    Evento inserir(String id, String nome, String data, String descricao, String fonte, String autor);
+
+    /** Sem fonte nem autor (acervo de exemplo). */
+    default Evento inserir(String id, String nome, String data, String descricao) {
+        return inserir(id, nome, data, descricao, null, null);
+    }
 }

@@ -1,0 +1,1034 @@
+{
+  "info": {
+    "name": "História em Grafos — Contribuições e confiança",
+    "description": "Fila de revisão, papéis (novato, confiável, curador), fonte e autor, histórico e desfazer. Use com a API ligada; troque a variável senha pela do curador (no newman: --env-var senha=...).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "usuario",
+      "value": "curador"
+    },
+    {
+      "key": "senha",
+      "value": "troque-pela-senha-do-curador"
+    },
+    {
+      "key": "novato",
+      "value": ""
+    },
+    {
+      "key": "tokenNovato",
+      "value": ""
+    },
+    {
+      "key": "tokenCurador",
+      "value": ""
+    },
+    {
+      "key": "idRelacao",
+      "value": ""
+    },
+    {
+      "key": "idEdicao",
+      "value": ""
+    },
+    {
+      "key": "idPersonagem",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "0. Contas",
+      "item": [
+        {
+          "name": "Criar conta (201, novato)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/usuarios",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{novato}}\",\n  \"nome\": \"Ana Lima\",\n  \"senha\": \"segredo123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('começa como novato', () => pm.expect(pm.response.json().papel).to.eql('NOVATO'));"
+                ]
+              }
+            },
+            {
+              "listen": "prerequest",
+              "script": {
+                "exec": [
+                  "/* Login novo a cada execução: a coleção pode rodar várias vezes no mesmo banco. */",
+                  "pm.collectionVariables.set('novato', 'ana' + Date.now() % 1000000);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Criar a mesma conta de novo (409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/usuarios",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"{{novato}}\",\n  \"nome\": \"Ana Lima\",\n  \"senha\": \"segredo123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Esse login já existe. Escolha outro.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Senha curta (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/usuarios",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"login\": \"bia.souza\",\n  \"nome\": \"Bia\",\n  \"senha\": \"123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('campo senha', () => pm.expect(pm.response.json().erros.map(e => e.campo)).to.include('senha'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrar como novata",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{novato}}\",\n  \"senha\": \"segredo123\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('papel NOVATO', () => pm.expect(pm.response.json().papel).to.eql('NOVATO'));",
+                  "pm.collectionVariables.set('tokenNovato', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Entrar como curador",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/sessao",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"{{usuario}}\",\n  \"senha\": \"{{senha}}\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('papel CURADOR', () => pm.expect(pm.response.json().papel).to.eql('CURADOR'));",
+                  "pm.collectionVariables.set('tokenCurador', pm.response.json().token);"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "1. Fila de revisão",
+      "item": [
+        {
+          "name": "Novata tenta escrever direto (403)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Bolena\",\n  \"fonte\": \"Ives 2004\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Novatos enviam mudanças como contribuição, para revisão.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propor sem fonte (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operacao\": \"CRIAR_PERSONAGEM\",\n  \"dados\": {\n    \"nome\": \"Ana Bolena\"\n  }\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('fonte é obrigatória', () => pm.expect(pm.response.json().erros).to.deep.include({campo:'fonte', mensagem:'é obrigatória'}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propor exclusão (400: novato não exclui)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operacao\": \"EXCLUIR_PERSONAGEM\",\n  \"alvo\": \"PER-0001\",\n  \"dados\": {}\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
+                  "pm.test('operação', () => pm.expect(pm.response.json().erros[0]).to.eql({campo:'operacao', mensagem:'não pode ser proposta'}));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propor relação com fonte (201, pendente)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operacao\": \"VINCULAR_RELACAO\",\n  \"dados\": {\n    \"origem\": \"PER-0005\",\n    \"tipo\": \"PAI_DE\",\n    \"destino\": \"PER-0004\",\n    \"fonte\": \"Starkey, D. Six Wives (2003)\"\n  }\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('PENDENTE', () => pm.expect(pm.response.json().estado).to.eql('PENDENTE'));",
+                  "pm.collectionVariables.set('idRelacao', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Propor edição (201)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"operacao\": \"EDITAR_PERSONAGEM\",\n  \"alvo\": \"PER-0001\",\n  \"dados\": {\n    \"nome\": \"Henrique Tudor\",\n    \"fonte\": \"blog qualquer\"\n  }\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('idEdicao', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A proposta ainda não está no acervo",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/relacoes?entidade=PER-0005",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('sem PAI_DE para PER-0004', () => pm.expect(pm.response.json().filter(r => r.tipo === 'PAI_DE' && r.destino.id === 'PER-0004')).to.have.length(0));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Novata vê as suas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/contribuicoes",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('só as dela', () => pm.response.json().forEach(c => pm.expect(c.enviadaPor).to.eql(pm.collectionVariables.get('novato'))));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Curador vê a fila com o parecer da IA",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/contribuicoes?estado=PENDENTE",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('parecer é categoria, não nota', () => pm.response.json().forEach(c => { if (c.parecer) pm.expect(['CONFIRMADO','CONTRADITO','SEM_DADOS','INDISPONIVEL']).to.include(c.parecer.veredito); }));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Novata não aprova (403)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes/{{idRelacao}}/aprovar",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Só o curador pode fazer isso.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprovar a relação (200)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes/{{idRelacao}}/aprovar",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('APROVADA', () => pm.expect(pm.response.json().estado).to.eql('APROVADA'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Aprovar de novo (409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes/{{idRelacao}}/aprovar",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('409 Conflict', () => pm.response.to.have.status(409));",
+                  "pm.test('mensagem', () => pm.expect(pm.response.json().detail).to.eql('Esta contribuição já foi decidida.'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relação publicada com fonte e autor",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/relacoes?entidade=PER-0005",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const r = pm.response.json().find(x => x.tipo === 'PAI_DE' && x.destino.id === 'PER-0004');",
+                  "pm.test('autor é a novata', () => pm.expect(r.autor).to.eql(pm.collectionVariables.get('novato')));",
+                  "pm.test('fonte', () => pm.expect(r.fonte).to.eql('Starkey, D. Six Wives (2003)'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusar sem motivo (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes/{{idEdicao}}/recusar",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recusar com motivo (200)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contribuicoes/{{idEdicao}}/recusar",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"motivo\": \"fonte não confiável\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('RECUSADA com motivo', () => { pm.expect(pm.response.json().estado).to.eql('RECUSADA'); pm.expect(pm.response.json().motivo).to.eql('fonte não confiável'); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "2. Pessoas, histórico e desfazer",
+      "item": [
+        {
+          "name": "Novata não vê as pessoas (403)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/usuarios",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pessoas com o histórico",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/usuarios",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const ana = pm.response.json().find(p => p.login === pm.collectionVariables.get('novato'));",
+                  "pm.test('1 aprovada e 1 recusada', () => { pm.expect(ana.aprovadas).to.eql(1); pm.expect(ana.recusadas).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Promover a confiável",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/usuarios/{{novato}}/papel",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"papel\": \"CONFIAVEL\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('CONFIAVEL', () => pm.expect(pm.response.json().papel).to.eql('CONFIAVEL'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confiável publica direto (201, com autor)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Ana Bolena\",\n  \"nascimento\": 1501,\n  \"fonte\": \"Ives, E. (2004)\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('201 Created', () => pm.response.to.have.status(201));",
+                  "pm.test('autor', () => pm.expect(pm.response.json().autor).to.eql(pm.collectionVariables.get('novato')));",
+                  "pm.collectionVariables.set('idPersonagem', pm.response.json().id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Confiável sem fonte (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Jane Seymour\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Histórico da pessoa (antes e depois)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/historico?usuario={{novato}}",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "const h = pm.response.json();",
+                  "pm.test('mais novo primeiro', () => pm.expect(h[0].operacao).to.eql('CRIAR_PERSONAGEM'));",
+                  "pm.test('veio de contribuição', () => pm.expect(h[1].contribuicao).to.eql(pm.collectionVariables.get('idRelacao')));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rebaixar (vale na hora)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/usuarios/{{novato}}/papel",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"papel\": \"NOVATO\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mesmo token, agora 403",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/personagens",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nome\": \"Jane Seymour\",\n  \"fonte\": \"Ives\"\n}"
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenNovato}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('403 Forbidden', () => pm.response.to.have.status(403));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Desfazer tudo da pessoa",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/usuarios/{{novato}}/desfazer",
+            "header": [],
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{tokenCurador}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('2 desfeitos, sem conflito', () => { pm.expect(pm.response.json().desfeitos).to.eql(2); pm.expect(pm.response.json().conflitos).to.have.length(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Personagem desfeito sumiu (404)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/personagens/{{idPersonagem}}",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('404 Not Found', () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Relação desfeita sumiu",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/relacoes?entidade=PER-0005",
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "pm.test('200 OK', () => pm.response.to.have.status(200));",
+                  "pm.test('sem PAI_DE para PER-0004', () => pm.expect(pm.response.json().filter(r => r.tipo === 'PAI_DE' && r.destino.id === 'PER-0004')).to.have.length(0));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

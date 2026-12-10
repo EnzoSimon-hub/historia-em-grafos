@@ -9,7 +9,7 @@ import { ListaVazia } from '../componentes/ListaVazia';
 import { CartaoEvento } from '../componentes/CartaoEvento';
 
 export function ListaEventos() {
-  const { curador } = useSessao();
+  const { usuario } = useSessao();
   const [parametros, setParametros] = useSearchParams();
   const nome = parametros.get('nome') ?? '';
   const { dados, carregando, erro, recarregar } = useRecurso(() => eventos.listar(nome), [nome]);
@@ -20,7 +20,7 @@ export function ListaEventos() {
     <>
       <div className="barra">
         <h2>Eventos</h2>
-        {curador && (
+        {usuario && (
           <div className="acoes" style={{ marginTop: 0 }}>
             <Link className="botao botao-principal" to="/eventos/novo">+ Novo evento</Link>
           </div>

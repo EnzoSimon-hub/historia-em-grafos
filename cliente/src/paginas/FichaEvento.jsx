@@ -14,7 +14,7 @@ import { ConfirmarExclusao } from '../componentes/ConfirmarExclusao';
 /* Visualizar um evento e suas conexões (inclusive quem participou dele). */
 export function FichaEvento() {
   const { id } = useParams();
-  const { curador } = useSessao();
+  const { usuario, podePublicar } = useSessao();
   const navegar = useNavigate();
   const { avisar } = useAvisos();
   const { dados: evento, carregando, erro, recarregar } = useRecurso(() => eventos.buscar(id), [id]);
@@ -46,10 +46,10 @@ export function FichaEvento() {
               <span className="etiqueta">Evento</span>
               <h2>{evento.nome}</h2>
             </div>
-            {curador && (
+            {usuario && (
               <div className="acoes" style={{ marginTop: 0 }}>
                 <Link className="botao" to={`/eventos/${evento.id}/editar`}>Editar</Link>
-                <button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setConfirmando(true); }}>Excluir</button>
+                {podePublicar && (<button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setConfirmando(true); }}>Excluir</button>)}
               </div>
             )}
           </header>
@@ -65,6 +65,10 @@ export function FichaEvento() {
               <dd>{evento.descricao ?? '—'}</dd>
               <dt>Identificador</dt>
               <dd><small>{evento.id}</small></dd>
+              <dt>Fonte</dt>
+              <dd>{evento.fonte ?? <small>fonte não informada</small>}</dd>
+              <dt>Registrado por</dt>
+              <dd>{evento.autor ?? '—'}</dd>
             </dl>
           </section>
 

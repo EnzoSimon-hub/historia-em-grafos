@@ -9,7 +9,7 @@ import { ListaVazia } from '../componentes/ListaVazia';
 import { CartaoLocal } from '../componentes/CartaoLocal';
 
 export function ListaLocais() {
-  const { curador } = useSessao();
+  const { usuario } = useSessao();
   const [parametros, setParametros] = useSearchParams();
   const nome = parametros.get('nome') ?? '';
   const { dados, carregando, erro, recarregar } = useRecurso(() => locais.listar(nome), [nome]);
@@ -20,7 +20,7 @@ export function ListaLocais() {
     <>
       <div className="barra">
         <h2>Locais</h2>
-        {curador && (
+        {usuario && (
           <div className="acoes" style={{ marginTop: 0 }}>
             <Link className="botao botao-principal" to="/locais/novo">+ Novo local</Link>
           </div>

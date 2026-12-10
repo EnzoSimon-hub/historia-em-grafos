@@ -2,6 +2,8 @@ import { useNavigate, useParams } from 'react-router';
 import * as personagens from '../api/personagens';
 import { useRecurso } from '../hooks/useRecurso';
 import { useEnvio } from '../hooks/useEnvio';
+import { ENVIADO_PARA_REVISAO, gravar } from '../api/escrita';
+import { useSessao } from '../contexto/Sessao';
 import { useAvisos } from '../contexto/Avisos';
 import { Trilha } from '../componentes/Trilha';
 import { Carregando } from '../componentes/Carregando';
@@ -19,14 +21,19 @@ export function EdicaoPersonagem() {
 function NovoPersonagem() {
   const navegar = useNavigate();
   const { avisar } = useAvisos();
-  const envio = useEnvio(personagens.criar);
+  const { papel } = useSessao();
+  const envio = useEnvio((entrada) => gravar(papel, 'CRIAR_PERSONAGEM', { dados: entrada }));
 
   async function salvar(entrada) {
-    const criado = await envio.enviar(entrada);
-    if (criado) {
-      avisar('Personagem criado.');
-      navegar(`/personagens/${criado.id}`);
+    const resultado = await envio.enviar(entrada);
+    if (!resultado) return;
+    if (resultado.enviadaParaRevisao) {
+      avisar(ENVIADO_PARA_REVISAO);
+      navegar('/minhas-contribuicoes');
+      return;
     }
+    avisar('Personagem criado.');
+    navegar(`/personagens/${resultado.resposta.id}`);
   }
 
   return (
@@ -38,7 +45,8 @@ function NovoPersonagem() {
         enviando={envio.enviando}
         errosDoServidor={envio.errosDeCampo}
         erroGeral={erroSemCampos(envio.erro)}
-        rotuloEnviar="Salvar personagem"
+        rotuloEnviar={papel === 'NOVATO' ? 'Enviar para revisão' : 'Salvar personagem'}
+        fonteObrigatoria={papel !== 'CURADOR'}
         destinoCancelar="/personagens"
       />
     </>
@@ -49,13 +57,19 @@ function EditarPersonagem({ id }) {
   const navegar = useNavigate();
   const { avisar } = useAvisos();
   const { dados: personagem, carregando, erro, recarregar } = useRecurso(() => personagens.buscar(id), [id]);
-  const envio = useEnvio((entrada) => personagens.atualizar(id, entrada));
+  const { papel } = useSessao();
+  const envio = useEnvio((entrada) => gravar(papel, 'EDITAR_PERSONAGEM', { alvo: id, dados: entrada }));
 
   async function salvar(entrada) {
-    if (await envio.enviar(entrada)) {
-      avisar('Personagem atualizado.');
-      navegar(`/personagens/${id}`);
+    const resultado = await envio.enviar(entrada);
+    if (!resultado) return;
+    if (resultado.enviadaParaRevisao) {
+      avisar(ENVIADO_PARA_REVISAO);
+      navegar('/minhas-contribuicoes');
+      return;
     }
+    avisar('Personagem atualizado.');
+    navegar(`/personagens/${id}`);
   }
 
   return (
@@ -79,7 +93,8 @@ function EditarPersonagem({ id }) {
             enviando={envio.enviando}
             errosDoServidor={envio.errosDeCampo}
             erroGeral={erroSemCampos(envio.erro)}
-            rotuloEnviar="Salvar alterações"
+            rotuloEnviar={papel === 'NOVATO' ? 'Enviar para revisão' : 'Salvar alterações'}
+            fonteObrigatoria={papel !== 'CURADOR'}
             destinoCancelar={`/personagens/${id}`}
           />
         </>

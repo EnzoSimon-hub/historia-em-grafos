@@ -41,6 +41,6 @@ describe('rotas', () => {
 
   it('/relacoes/nova sem login abre a janela de login', () => {
     renderizarEm('/relacoes/nova');
-    expect(screen.getByRole('dialog', { name: 'Entrar como curador' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Entrar' })).toBeInTheDocument();
   });
 });

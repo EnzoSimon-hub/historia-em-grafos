@@ -2,6 +2,8 @@ import { useNavigate, useParams } from 'react-router';
 import * as eventos from '../api/eventos';
 import { useRecurso } from '../hooks/useRecurso';
 import { useEnvio } from '../hooks/useEnvio';
+import { ENVIADO_PARA_REVISAO, gravar } from '../api/escrita';
+import { useSessao } from '../contexto/Sessao';
 import { useAvisos } from '../contexto/Avisos';
 import { Trilha } from '../componentes/Trilha';
 import { Carregando } from '../componentes/Carregando';
@@ -19,14 +21,19 @@ export function EdicaoEvento() {
 function NovoEvento() {
   const navegar = useNavigate();
   const { avisar } = useAvisos();
-  const envio = useEnvio(eventos.criar);
+  const { papel } = useSessao();
+  const envio = useEnvio((entrada) => gravar(papel, 'CRIAR_EVENTO', { dados: entrada }));
 
   async function salvar(entrada) {
-    const criado = await envio.enviar(entrada);
-    if (criado) {
-      avisar('Evento criado.');
-      navegar(`/eventos/${criado.id}`);
+    const resultado = await envio.enviar(entrada);
+    if (!resultado) return;
+    if (resultado.enviadaParaRevisao) {
+      avisar(ENVIADO_PARA_REVISAO);
+      navegar('/minhas-contribuicoes');
+      return;
     }
+    avisar('Evento criado.');
+    navegar(`/eventos/${resultado.resposta.id}`);
   }
 
   return (
@@ -38,7 +45,8 @@ function NovoEvento() {
         enviando={envio.enviando}
         errosDoServidor={envio.errosDeCampo}
         erroGeral={erroSemCampos(envio.erro)}
-        rotuloEnviar="Salvar evento"
+        rotuloEnviar={papel === 'NOVATO' ? 'Enviar para revisão' : 'Salvar evento'}
+        fonteObrigatoria={papel !== 'CURADOR'}
         destinoCancelar="/eventos"
       />
     </>
@@ -49,13 +57,19 @@ function EditarEvento({ id }) {
   const navegar = useNavigate();
   const { avisar } = useAvisos();
   const { dados: evento, carregando, erro, recarregar } = useRecurso(() => eventos.buscar(id), [id]);
-  const envio = useEnvio((entrada) => eventos.atualizar(id, entrada));
+  const { papel } = useSessao();
+  const envio = useEnvio((entrada) => gravar(papel, 'EDITAR_EVENTO', { alvo: id, dados: entrada }));
 
   async function salvar(entrada) {
-    if (await envio.enviar(entrada)) {
-      avisar('Evento atualizado.');
-      navegar(`/eventos/${id}`);
+    const resultado = await envio.enviar(entrada);
+    if (!resultado) return;
+    if (resultado.enviadaParaRevisao) {
+      avisar(ENVIADO_PARA_REVISAO);
+      navegar('/minhas-contribuicoes');
+      return;
     }
+    avisar('Evento atualizado.');
+    navegar(`/eventos/${id}`);
   }
 
   return (
@@ -79,7 +93,8 @@ function EditarEvento({ id }) {
             enviando={envio.enviando}
             errosDoServidor={envio.errosDeCampo}
             erroGeral={erroSemCampos(envio.erro)}
-            rotuloEnviar="Salvar alterações"
+            rotuloEnviar={papel === 'NOVATO' ? 'Enviar para revisão' : 'Salvar alterações'}
+            fonteObrigatoria={papel !== 'CURADOR'}
             destinoCancelar={`/eventos/${id}`}
           />
         </>

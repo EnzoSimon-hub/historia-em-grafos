@@ -4,7 +4,7 @@ import { AvisosProvedor, ListaAvisos } from './Avisos';
 import { CHAVE_DA_SESSAO, SessaoProvedor, lerSessaoGuardada, sessaoReducer, useSessao } from './Sessao';
 
 const AGORA = Date.parse('2026-12-08T12:00:00Z');
-const VALIDA = { usuario: 'curador', token: 'abc', expiraEm: '2026-12-08T14:00:00Z' };
+const VALIDA = { usuario: 'curador', nome: 'Curador', papel: 'CURADOR', token: 'abc', expiraEm: '2026-12-08T14:00:00Z' };
 const guardar = (valor) => localStorage.setItem(CHAVE_DA_SESSAO, typeof valor === 'string' ? valor : JSON.stringify(valor));
 
 afterEach(() => {
@@ -22,9 +22,16 @@ describe('lerSessaoGuardada', () => {
     ['objeto sem token', { usuario: 'curador', expiraEm: VALIDA.expiraEm }],
     ['expiraEm no passado', { ...VALIDA, expiraEm: '2026-12-08T11:59:59Z' }],
     ['expiraEm que não é data', { ...VALIDA, expiraEm: 'ontem' }],
-    ['formato antigo (texto solto)', '"token-antigo"']
+    ['formato antigo (texto solto)', '"token-antigo"'],
+    ['papel desconhecido', { ...VALIDA, papel: 'REI' }]
   ])('%s → visitante, e a chave é apagada', (_, valor) => {
     guardar(valor);
+    expect(lerSessaoGuardada(AGORA)).toBeNull();
+    expect(localStorage.getItem(CHAVE_DA_SESSAO)).toBeNull();
+  });
+
+  it('sessão antiga sem papel é descartada', () => {
+    guardar({ usuario: 'curador', token: 'abc', expiraEm: '2026-12-08T14:00:00Z' });
     expect(lerSessaoGuardada(AGORA)).toBeNull();
     expect(localStorage.getItem(CHAVE_DA_SESSAO)).toBeNull();
   });

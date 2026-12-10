@@ -63,6 +63,14 @@ banco, as entidades, o relacionamento e a criação do banco, em [`docs/etapa-07
 Na coleção, troque as variáveis `usuario` e `senha` pelas do `local.properties` (no newman:
 `--env-var usuario=... --env-var senha=...`).
 
+**Contribuições (depois da Etapa 08).** Qualquer pessoa pode criar conta: novatos enviam mudanças
+para uma fila de revisão, e o curador aprova, recusa, promove a confiável ou desfaz. A IA auditora
+confere cada proposta no Wikidata; ela precisa de uma credencial do Claude no ambiente
+(`ant auth login`, ou a variável `ANTHROPIC_API_KEY`). Sem credencial, a fila funciona normalmente e
+o parecer aparece como "indisponível". Rotas, telas e decisões estão em
+[`docs/contribuicoes.md`](docs/contribuicoes.md); a coleção Postman dessas rotas é
+[`docs/postman/contribuicoes.postman_collection.json`](docs/postman/contribuicoes.postman_collection.json).
+
 **Leitura é pública; toda escrita exige login.** `POST /api/sessao` com `{"usuario", "senha"}`
 devolve um token que vale 2 horas; as requisições de escrita o enviam no cabeçalho
 `Authorization: Bearer <token>`. Sem token, ou com token vencido ou inválido, a resposta é 401.
@@ -90,7 +98,7 @@ Todas as escritas (`POST`, `PUT`, `DELETE`, exceto o login) exigem o token do cu
 
 ### Interface em React (Etapa 08)
 
-A interface final fica em `cliente/`: React 19 + Vite + React Router + Cytoscape.js, consumindo a
+A interface final fica em `cliente/`: React 19 + Vite + React Router + vis-network, consumindo a
 API acima. Com o banco e a API ligados (seção anterior), em outro terminal:
 
 ```bash
@@ -112,7 +120,7 @@ excluir e criar relações, clique em **Entrar** no cabeçalho e use o usuário 
 | `/painel` | números, tabela de entidades com busca e filtro; editar e excluir (curador) |
 | `/relacoes/nova` | criar uma relação com os tipos que o catálogo permite (curador) |
 
-Os testes (192, Vitest + Testing Library) rodam com `npm test` dentro de `cliente/`. Como os
+Os testes (194, Vitest + Testing Library) rodam com `npm test` dentro de `cliente/`. Como os
 componentes e o estado estão organizados está em [`docs/etapa-08.md`](docs/etapa-08.md).
 
 ### Front-end das Etapas 02 a 05 (registro)
@@ -167,7 +175,8 @@ As tecnologias podem ser ajustadas ao longo do semestre, mantida a coerência da
 | [`docs/etapa-05.md`](docs/etapa-05.md) | **Etapa 05 — Modularização e comunicação assíncrona.** Serviço simulado, módulos, consulta, envio, tratamento de carregamento, sucesso e erro, matriz de evidências, roteiro de teste e 13 capturas. |
 | [`docs/etapa-06.md`](docs/etapa-06.md) | **Etapa 06 — API REST da aplicação.** Arquitetura, endpoints, validações, códigos HTTP, formato único de erro, exemplos reais de requisição e resposta, instruções de execução, coleção Postman e 33 testes automatizados. |
 | [`docs/etapa-07.md`](docs/etapa-07.md) | **Etapa 07 — Persistência e CRUD com banco de dados.** Escolha do Neo4j, modelo do banco, entidades `Personagem` e `Evento`, relação `PARTICIPOU_DA`, criação do banco, separação entre API e banco, erros de persistência (409/503), exemplos CRUD com o Cypher equivalente, persistência entre reinicializações e 59 testes automatizados. |
-| [`docs/etapa-08.md`](docs/etapa-08.md) | **Etapa 08 — Aplicação com framework front-end.** O sistema completo em React: como o React organiza componentes (árvore, reutilização, comunicação) e estado (local, hooks próprios, Context + `useReducer`, URL), login do curador, grafo de conexões, consumo da API, carregamento e erros, formulários, atualização após o CRUD, as jornadas completas, 192 testes e 19 capturas. |
+| [`docs/etapa-08.md`](docs/etapa-08.md) | **Etapa 08 — Aplicação com framework front-end.** O sistema completo em React: como o React organiza componentes (árvore, reutilização, comunicação) e estado (local, hooks próprios, Context + `useReducer`, URL), login do curador, grafo de conexões, consumo da API, carregamento e erros, formulários, atualização após o CRUD, as jornadas completas, 194 testes e 19 capturas. |
+| [`docs/contribuicoes.md`](docs/contribuicoes.md) | **Contribuições e confiança (depois da Etapa 08).** Contas abertas com confiança conquistada (novato → confiável → curador), fila de revisão, fonte e autor em tudo, histórico com desfazer por pessoa e a IA auditora que confere cada proposta no Wikidata — com o porquê de cada escolha, as rotas novas, os testes, 11 capturas e as melhorias futuras. |
 
 ---
 
@@ -178,14 +187,14 @@ historia-em-grafos/
 ├── README.md                          → este arquivo
 ├── package.json                       → comandos npm start e npm run restaurar (front + json-server)
 ├── docker-compose.yml                 → banco Neo4j da API (Etapa 06)
-├── cliente/                           → interface final — React 19 · Vite · React Router · Cytoscape.js (Etapa 08)
+├── cliente/                           → interface final — React 19 · Vite · React Router · vis-network (Etapa 08)
 │   ├── package.json, vite.config.js   → comandos npm run dev / build / test e proxy /api → 8080
 │   └── src/
 │       ├── api/                       → único lugar que chama a API (fetch, token e tratamento de erros)
 │       ├── hooks/                     → estado reutilizável: useRecurso, useEnvio, useFormulario
 │       ├── contexto/                  → estado compartilhado: avisos e sessão do curador (Context + useReducer)
 │       ├── dominio/                   → regras puras: rotas das entidades, contagens, conexões, catálogo
-│       ├── grafo/                     → conversão do grafo da API para os elementos do Cytoscape
+│       ├── grafo/                     → conversão do grafo da API para os nós e arestas da vis-network
 │       ├── componentes/               → peças reutilizáveis: formulários, conexões, grafo, login…
 │       ├── paginas/                   → telas: início, grafo, listas, fichas, edição, painel, nova relação
 │       ├── validacao/                 → regras dos formulários (as mesmas da API)
@@ -216,16 +225,18 @@ historia-em-grafos/
 │   ├── etapa-06.md                    → documentação da API REST (Etapa 06)
 │   ├── etapa-07.md                    → documentação da persistência e do banco (Etapa 07)
 │   ├── etapa-08.md                    → documentação do sistema completo em React (Etapa 08)
+│   ├── contribuicoes.md               → contribuições, confiança e IA auditora (depois da Etapa 08)
 │   ├── banco/
 │   │   └── esquema.cypher             → restrições do banco (a API também as cria ao subir)
-│   ├── postman/                       → coleção Postman da API
+│   ├── postman/                       → coleções Postman da API (acervo e contribuições)
 │   └── evidencias/
 │       ├── etapa-03/                  → 9 capturas: 3 telas x 3 viewports
 │       ├── etapa-04/                  → 14 capturas das funcionalidades interativas
 │       ├── etapa-05/                  → 13 capturas de consulta, envio, carregamento e erro
 │       ├── etapa-06/                  → capturas da API, relatório do newman e consulta ao Neo4j
 │       ├── etapa-07/                  → capturas, newman, persistência após reinício e modelo do banco
-│       └── etapa-08/                  → 19 capturas do sistema contra a API real e a saída dos testes
+│       ├── etapa-08/                  → 19 capturas do sistema contra a API real e a saída dos testes
+│       └── contribuicoes/             → 11 capturas da fila e da confiança, newman e saída dos testes
 └── web/                               → protótipo da interface (Etapas 02 a 05)
     ├── index.html                     → página inicial
     ├── grafo.html                     → grafo de conexões

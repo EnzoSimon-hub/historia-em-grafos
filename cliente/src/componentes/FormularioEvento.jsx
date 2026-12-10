@@ -2,18 +2,19 @@ import { Link } from 'react-router';
 import { Campo } from './Campo';
 import { ResumoErros } from './ResumoErros';
 import { useFormulario } from '../hooks/useFormulario';
-import { paraEntradaEvento, validarEvento } from '../validacao/regras';
+import { comFonte, paraEntradaEvento, validarEvento } from '../validacao/regras';
+import { CampoFonte } from './CampoFonte';
 
-const VAZIO = { nome: '', data: '', descricao: '' };
-const ORDEM = ['nome', 'data', 'descricao'];
+const VAZIO = { nome: '', data: '', descricao: '', fonte: '' };
+const ORDEM = ['nome', 'data', 'descricao', 'fonte'];
 const MAXIMO_DESCRICAO = 500;
 
 export function FormularioEvento({
   inicial = VAZIO, aoEnviar, enviando = false, errosDoServidor = {}, erroGeral = null,
-  rotuloEnviar, destinoCancelar
+  rotuloEnviar, destinoCancelar, fonteObrigatoria = false
 }) {
   const { valores, alterar, erroDe, aoEnviar: validarEEnviar, temErroDeCampo } =
-    useFormulario(inicial, validarEvento, ORDEM, 'evento', errosDoServidor);
+    useFormulario(inicial, comFonte(validarEvento, fonteObrigatoria), ORDEM, 'evento', errosDoServidor);
 
   return (
     <form onSubmit={validarEEnviar((validos) => aoEnviar(paraEntradaEvento(validos)))} noValidate>
@@ -35,6 +36,9 @@ export function FormularioEvento({
           <textarea rows={4} maxLength={MAXIMO_DESCRICAO} value={valores.descricao} onChange={alterar('descricao')} />
         </Campo>
       </fieldset>
+
+      <CampoFonte prefixo="evento" valor={valores.fonte} aoAlterar={alterar('fonte')} erro={erroDe('fonte')}
+                  obrigatoria={fonteObrigatoria} />
 
       <div className="acoes">
         <button type="submit" className="botao-principal" disabled={enviando}>

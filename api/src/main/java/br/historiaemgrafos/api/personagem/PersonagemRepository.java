@@ -22,7 +22,14 @@ public interface PersonagemRepository extends Neo4jRepository<Personagem, String
      */
     @Query("""
             CREATE (p:Personagem {id: $id, nome: $nome, dinastia: $dinastia,
-                                  nascimento: $nascimento, morte: $morte, regiao: $regiao})
+                                  nascimento: $nascimento, morte: $morte, regiao: $regiao,
+                                  fonte: $fonte, autor: $autor})
             RETURN p""")
-    Personagem inserir(String id, String nome, String dinastia, Integer nascimento, Integer morte, String regiao);
+    Personagem inserir(String id, String nome, String dinastia, Integer nascimento, Integer morte, String regiao,
+                       String fonte, String autor);
+
+    /** Sem fonte nem autor (acervo de exemplo). */
+    default Personagem inserir(String id, String nome, String dinastia, Integer nascimento, Integer morte, String regiao) {
+        return inserir(id, nome, dinastia, nascimento, morte, regiao, null, null);
+    }
 }

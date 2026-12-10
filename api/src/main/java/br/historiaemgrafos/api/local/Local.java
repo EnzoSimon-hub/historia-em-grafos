@@ -16,6 +16,10 @@ public class Local {
     private String nome;
     private String tipo;
     private String descricao;
+    /** De onde veio a informação (livro, artigo, link). */
+    private String fonte;
+    /** Login de quem gravou os valores atuais. */
+    private String autor;
 
     public Local() {
     }
@@ -54,4 +58,10 @@ public class Local {
     public void setDescricao(String descricao) {
         this.descricao = descricao;
     }
+
+    public String getFonte() { return fonte; }
+    public void setFonte(String fonte) { this.fonte = fonte; }
+
+    public String getAutor() { return autor; }
+    public void setAutor(String autor) { this.autor = autor; }
 }

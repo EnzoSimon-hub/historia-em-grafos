@@ -132,3 +132,80 @@ describe('EdicaoPersonagem — editar', () => {
     expect(screen.queryByRole('button', { name: /Salvar/ })).not.toBeInTheDocument();
   });
 });
+describe('EdicaoPersonagem — fonte e revisão', () => {
+  const CONTRIBUICAO = { id: 'CON-0001', operacao: 'CRIAR_PERSONAGEM', estado: 'PENDENTE', dados: {}, fonte: 'Ives 2004' };
+
+  it('novato envia para revisão: vai para a fila, não para o acervo', async () => {
+    const fetchFalso = simularFetch({
+      'POST /api/contribuicoes': { status: 201, corpo: CONTRIBUICAO },
+      'GET /api/contribuicoes': { corpo: [CONTRIBUICAO] }
+    });
+    const { usuario } = renderizarEm('/personagens/novo', { papel: 'NOVATO' });
+    await usuario.type(screen.getByLabelText(/^Nome/), 'Ana Bolena');
+    await usuario.type(screen.getByLabelText(/^Fonte/), 'Ives 2004');
+    await usuario.click(screen.getByRole('button', { name: 'Enviar para revisão' }));
+
+    expect(await screen.findByText('Enviado para revisão. Aparece no acervo depois de aprovado.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Minhas contribuições' })).toBeInTheDocument();
+    const posts = chamadas(fetchFalso, 'POST');
+    expect(posts.map(([url]) => url)).toEqual(['/api/contribuicoes']);
+    expect(corpoDe(posts[0])).toEqual({
+      operacao: 'CRIAR_PERSONAGEM', alvo: null,
+      dados: { nome: 'Ana Bolena', dinastia: null, regiao: null, nascimento: null, morte: null, fonte: 'Ives 2004' }
+    });
+  });
+
+  it('novato sem fonte: erro no campo e nada é enviado', async () => {
+    const fetchFalso = simularFetch({});
+    const { usuario } = renderizarEm('/personagens/novo', { papel: 'NOVATO' });
+    await usuario.type(screen.getByLabelText(/^Nome/), 'Ana Bolena');
+    await usuario.click(screen.getByRole('button', { name: 'Enviar para revisão' }));
+
+    expect(screen.getByLabelText(/^Fonte/)).toHaveAccessibleDescription(expect.stringContaining('é obrigatória'));
+    expect(chamadas(fetchFalso, 'POST')).toHaveLength(0);
+  });
+
+  it('confiável também precisa de fonte, mas publica direto', async () => {
+    const fetchFalso = simularFetch({
+      'POST /api/personagens': { status: 201, corpo: ANA },
+      'GET /api/personagens/PER-0007': { corpo: ANA }
+    });
+    const { usuario } = renderizarEm('/personagens/novo', { papel: 'CONFIAVEL' });
+    await usuario.type(screen.getByLabelText(/^Nome/), 'Ana Bolena');
+    await usuario.click(screen.getByRole('button', { name: 'Salvar personagem' }));
+    expect(screen.getByLabelText(/^Fonte/)).toHaveAccessibleDescription(expect.stringContaining('é obrigatória'));
+    await usuario.type(screen.getByLabelText(/^Fonte/), 'Ives 2004');
+    await usuario.click(screen.getByRole('button', { name: 'Salvar personagem' }));
+    expect(await screen.findByText('Personagem criado.')).toBeInTheDocument();
+    expect(chamadas(fetchFalso, 'POST')[0][0]).toBe('/api/personagens');
+  });
+
+  it('curador cria sem fonte, direto no acervo', async () => {
+    const fetchFalso = simularFetch({
+      'POST /api/personagens': { status: 201, corpo: ANA },
+      'GET /api/personagens/PER-0007': { corpo: ANA }
+    });
+    const { usuario } = renderizarEm('/personagens/novo', { curador: true });
+    await usuario.type(screen.getByLabelText(/^Nome/), 'Ana Bolena');
+    await usuario.click(screen.getByRole('button', { name: 'Salvar personagem' }));
+    expect(await screen.findByText('Personagem criado.')).toBeInTheDocument();
+    expect(chamadas(fetchFalso, 'POST').map(([url]) => url)).toEqual(['/api/personagens']);
+  });
+
+  it('novato editando propõe EDITAR_PERSONAGEM com o alvo', async () => {
+    const fetchFalso = simularFetch({
+      [`GET /api/personagens/${HENRIQUE.id}`]: { corpo: HENRIQUE },
+      'POST /api/contribuicoes': { status: 201, corpo: { ...CONTRIBUICAO, operacao: 'EDITAR_PERSONAGEM' } },
+      'GET /api/contribuicoes': { corpo: [] }
+    });
+    const { usuario } = renderizarEm(`/personagens/${HENRIQUE.id}/editar`, { papel: 'NOVATO' });
+    await usuario.type(await screen.findByLabelText(/^Fonte/), 'Chrimes 1972');
+    await usuario.click(screen.getByRole('button', { name: 'Enviar para revisão' }));
+    await screen.findByText('Enviado para revisão. Aparece no acervo depois de aprovado.');
+    const corpo = corpoDe(chamadas(fetchFalso, 'POST')[0]);
+    expect(corpo.operacao).toBe('EDITAR_PERSONAGEM');
+    expect(corpo.alvo).toBe(HENRIQUE.id);
+    expect(corpo.dados.fonte).toBe('Chrimes 1972');
+    expect(chamadas(fetchFalso, 'PUT')).toHaveLength(0);
+  });
+});

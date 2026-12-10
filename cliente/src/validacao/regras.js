@@ -23,6 +23,26 @@ function validarTamanho(campo, valor, maximo, erros) {
   if (aparar(valor).length > maximo) erros[campo] = `deve ter no máximo ${maximo} caracteres`;
 }
 
+export const MAXIMO_FONTE = 300;
+
+/**
+ * Fonte (livro, artigo, site): até 300 caracteres; obrigatória para novato e
+ * confiável, opcional para o curador — a mesma regra da API.
+ */
+export function validarFonte(valor, obrigatoria) {
+  const erros = {};
+  if (obrigatoria && !aparar(valor)) erros.fonte = 'é obrigatória';
+  else validarTamanho('fonte', valor, MAXIMO_FONTE, erros);
+  return erros;
+}
+
+/** Junta a validação de um formulário com a da fonte. */
+export const comFonte = (validar, obrigatoria) => (valores) => ({ ...validar(valores), ...validarFonte(valores.fonte, obrigatoria) });
+
+/* A fonte só vai no corpo quando foi preenchida (o curador pode deixar em branco). */
+const fonteDe = (valores) => (aparar(valores.fonte) ? { fonte: aparar(valores.fonte) } : {});
+const textoDe = (valor) => (valor === null || valor === undefined ? '' : String(valor));
+
 /** Ano vazio é aceito (data desconhecida); senão, inteiro entre -3000 e o ano atual. */
 function validarAno(campo, valor, anoAtual, erros) {
   const texto = aparar(valor);
@@ -78,7 +98,8 @@ export function paraEntradaPersonagem(valores) {
     dinastia: opcional(valores.dinastia),
     regiao: opcional(valores.regiao),
     nascimento: ano(valores.nascimento),
-    morte: ano(valores.morte)
+    morte: ano(valores.morte),
+    ...fonteDe(valores)
   };
 }
 
@@ -90,16 +111,17 @@ export function valoresDoPersonagem(personagem) {
     dinastia: texto(personagem.dinastia),
     regiao: texto(personagem.regiao),
     nascimento: texto(personagem.nascimento),
-    morte: texto(personagem.morte)
+    morte: texto(personagem.morte),
+    fonte: texto(personagem.fonte)
   };
 }
 
 export function paraEntradaEvento(valores) {
-  return { nome: aparar(valores.nome), data: opcional(valores.data), descricao: opcional(valores.descricao) };
+  return { nome: aparar(valores.nome), data: opcional(valores.data), descricao: opcional(valores.descricao), ...fonteDe(valores) };
 }
 
 export function valoresDoEvento(evento) {
-  return { nome: evento.nome ?? '', data: evento.data ?? '', descricao: evento.descricao ?? '' };
+  return { nome: evento.nome ?? '', data: evento.data ?? '', descricao: evento.descricao ?? '', fonte: textoDe(evento.fonte) };
 }
 
 /** Login do curador: os dois campos são obrigatórios. */
@@ -107,6 +129,21 @@ export function validarLogin(valores) {
   const erros = {};
   if (!aparar(valores.usuario)) erros.usuario = OBRIGATORIO;
   if (!aparar(valores.senha)) erros.senha = OBRIGATORIO;
+  return erros;
+}
+
+/* Mesmas regras da API (CadastroEntrada/UsuarioService), para avisar antes de enviar. */
+export function validarCadastro(valores) {
+  const erros = {};
+  const login = aparar(valores.login).toLowerCase();
+  if (!login) erros.login = OBRIGATORIO;
+  else if (!/^[a-z0-9._]{3,30}$/.test(login)) erros.login = 'use de 3 a 30 letras minúsculas, números, ponto ou sublinhado';
+  const nome = aparar(valores.nome);
+  if (!nome) erros.nome = OBRIGATORIO;
+  else if (nome.length < 2 || nome.length > 80) erros.nome = 'deve ter de 2 a 80 caracteres';
+  const bytes = new TextEncoder().encode(valores.senha ?? '').length;
+  if (!valores.senha) erros.senha = OBRIGATORIO;
+  else if (bytes < 8 || bytes > 72) erros.senha = 'deve ter de 8 a 72 caracteres';
   return erros;
 }
 
@@ -119,13 +156,16 @@ export function validarLocal(valores) {
 }
 
 export function paraEntradaLocal(valores) {
-  return { nome: aparar(valores.nome), tipo: opcional(valores.tipo), descricao: opcional(valores.descricao) };
+  return { nome: aparar(valores.nome), tipo: opcional(valores.tipo), descricao: opcional(valores.descricao), ...fonteDe(valores) };
 }
 
 export function valoresDoLocal(local) {
-  return { nome: local.nome ?? '', tipo: local.tipo ?? '', descricao: local.descricao ?? '' };
+  return { nome: local.nome ?? '', tipo: local.tipo ?? '', descricao: local.descricao ?? '', fonte: textoDe(local.fonte) };
 }
 
 export function paraEntradaRelacao(valores) {
-  return { origem: valores.origem, tipo: valores.tipo, destino: valores.destino, descricao: opcional(valores.descricao) };
+  return {
+    origem: valores.origem, tipo: valores.tipo, destino: valores.destino, descricao: opcional(valores.descricao),
+    ...fonteDe(valores)
+  };
 }

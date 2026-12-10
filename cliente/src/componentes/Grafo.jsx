@@ -1,78 +1,46 @@
 import { useEffect, useRef } from 'react';
-import cytoscape from 'cytoscape';
+import { DataSet, Network } from 'vis-network/standalone';
 
 /*
- * Desenho do grafo com a biblioteca Cytoscape.js. O React não sabe desenhar
+ * Desenho do grafo com a biblioteca vis-network. O React não sabe desenhar
  * em <canvas>: este componente só reserva uma <div> e, num useEffect, entrega
- * a div e os elementos à biblioteca. Quando os elementos mudam (filtro), o
- * desenho antigo é destruído e um novo é criado; ao sair da página, também.
+ * a div, os nós e as arestas à biblioteca. Quando os elementos mudam (filtro),
+ * o desenho antigo é destruído e um novo é criado; ao sair da página, também.
  *
- * aoEscolher({ grupo: 'no' | 'aresta', dados }) ao tocar num nó ou aresta;
- * aoEscolher(null) ao tocar no fundo.
+ * aoEscolher({ grupo: 'no' | 'aresta', dados }) ao clicar num nó ou aresta;
+ * aoEscolher(null) ao clicar no fundo.
  */
 
-const ESTILO = [
-  {
-    selector: 'node',
-    style: {
-      label: 'data(rotulo)',
-      'text-wrap': 'wrap',
-      'text-valign': 'center',
-      'text-halign': 'center',
-      'font-family': 'Inter, sans-serif',
-      'font-size': '13px',
-      'line-height': 1.2,
-      color: '#e8e4f0',
-      'background-color': '#16162a',
-      'border-width': 1.6,
-      'border-color': 'data(cor)',
-      width: 'data(largura)',
-      height: 'data(altura)'
-    }
+const OPCOES = {
+  /* Física: os nós se repelem e cada aresta puxa como uma mola. Arrastar um nó
+     arrasta os vizinhos, e a rede se acomoda de novo ao soltar. */
+  physics: {
+    solver: 'forceAtlas2Based',
+    forceAtlas2Based: { gravitationalConstant: -90, centralGravity: 0.008, springLength: 130, springConstant: 0.06, avoidOverlap: 0.5 },
+    stabilization: { iterations: 250 }
   },
-  { selector: 'node[entidade = "Personagem"]', style: { shape: 'round-rectangle' } },
-  { selector: 'node[entidade = "Evento"], node[entidade = "Local"]', style: { shape: 'ellipse' } },
-  {
-    selector: 'edge',
-    style: {
-      width: 1.4,
-      'line-color': '#6b6580',
-      'target-arrow-color': '#6b6580',
-      'target-arrow-shape': 'triangle',
-      'curve-style': 'bezier',
-      label: 'data(tipo)',
-      'font-family': 'Consolas, monospace',
-      'font-size': '10px',
-      color: '#7a6228',
-      'text-rotation': 'autorotate',
-      'text-background-color': '#16162a',
-      'text-background-opacity': 1,
-      'text-background-padding': '2px'
-    }
+  /* Semente fixa: a mesma posição de partida, então o desenho sai igual a cada abertura. */
+  layout: { randomSeed: 8 },
+  nodes: {
+    font: { color: '#e8e4f0', face: 'Inter, sans-serif', size: 13, multi: false },
+    borderWidth: 1.6,
+    borderWidthSelected: 3,
+    margin: { top: 8, bottom: 8, left: 12, right: 12 },
+    shadow: { enabled: true, color: 'rgba(0,0,0,0.55)', size: 10, x: 0, y: 3 },
+    widthConstraint: { maximum: 170 }
   },
-  /* Destaque ao tocar num nó: ele e os vizinhos acesos, o resto apagado. */
-  { selector: '.apagado', style: { opacity: 0.12 } },
-  { selector: 'node.escolhido', style: { 'border-width': 3 } },
-  { selector: 'edge.aceso', style: { 'line-color': '#c9a84c', 'target-arrow-color': '#c9a84c', color: '#c9a84c', width: 2 } }
-];
-
-/* Algoritmo de forças "cose": nós se repelem, arestas puxam como molas. Parte da elipse, então sai igual a cada abertura. */
-const LAYOUT = {
-  name: 'cose', randomize: false, animate: false, fit: false,
-  nodeRepulsion: 12000, idealEdgeLength: 110, nodeOverlap: 20, gravity: 0.3, numIter: 2000
+  edges: {
+    arrows: { to: { enabled: true, scaleFactor: 0.6 } },
+    color: { color: '#4a4560', highlight: '#c9a84c', hover: '#8a7a50', inherit: false },
+    width: 1.4,
+    selectionWidth: 1.2,
+    smooth: { enabled: true, type: 'curvedCW', roundness: 0.15 },
+    font: { color: '#8a7a50', face: 'Consolas, monospace', size: 10, align: 'middle', strokeWidth: 0, background: '#0d0d18' }
+  },
+  interaction: { hover: true, tooltipDelay: 150, navigationButtons: false, keyboard: false, zoomView: true, dragView: true }
 };
 
-function limparDestaque(cy) {
-  cy.elements().removeClass('apagado aceso escolhido');
-}
-
-function destacarVizinhanca(cy, no) {
-  limparDestaque(cy);
-  cy.elements().addClass('apagado');
-  no.closedNeighborhood().removeClass('apagado');
-  no.connectedEdges().addClass('aceso');
-  no.addClass('escolhido');
-}
+const APAGADO = 0.15;
 
 export function Grafo({ elementos, aoEscolher }) {
   const area = useRef(null);
@@ -81,37 +49,33 @@ export function Grafo({ elementos, aoEscolher }) {
   escolher.current = aoEscolher;
 
   useEffect(() => {
-    const cy = cytoscape({
-      container: area.current,
-      elements: elementos,
-      style: ESTILO,
-      layout: { name: 'preset' },
-      minZoom: 0.3,
-      maxZoom: 2.5,
-      boxSelectionEnabled: false
-    });
-    cy.layout(LAYOUT).run();
+    const nos = new DataSet(elementos.nos);
+    const arestas = new DataSet(elementos.arestas);
+    const rede = new Network(area.current, { nodes: nos, edges: arestas }, OPCOES);
 
-    /* A área é larga: se o grafo saiu mais alto que largo, gira 90° para aproveitar a largura. */
-    const caixa = cy.nodes().boundingBox();
-    if (caixa.h > caixa.w) cy.nodes().positions((no) => ({ x: no.position('y'), y: -no.position('x') }));
-    cy.fit(undefined, 24);
+    /* Destaque: o nó escolhido e os vizinhos acesos, o resto apagado. */
+    function acender(escolhido) {
+      const vizinhos = escolhido ? new Set([escolhido, ...rede.getConnectedNodes(escolhido)]) : null;
+      nos.update(elementos.nos.map(({ id }) => ({ id, opacity: !vizinhos || vizinhos.has(id) ? 1 : APAGADO })));
+      arestas.update(elementos.arestas.map(({ id, from, to }) => ({
+        id, color: { opacity: !escolhido || from === escolhido || to === escolhido ? 1 : APAGADO }
+      })));
+    }
 
-    cy.on('tap', 'node', (evento) => {
-      destacarVizinhanca(cy, evento.target);
-      escolher.current({ grupo: 'no', dados: evento.target.data() });
-    });
-    cy.on('tap', 'edge', (evento) => {
-      limparDestaque(cy);
-      escolher.current({ grupo: 'aresta', dados: evento.target.data() });
-    });
-    cy.on('tap', (evento) => {
-      if (evento.target !== cy) return;
-      limparDestaque(cy);
-      escolher.current(null);
+    rede.on('click', ({ nodes, edges }) => {
+      if (nodes.length > 0) {
+        acender(nodes[0]);
+        escolher.current({ grupo: 'no', dados: elementos.nos.find((n) => n.id === nodes[0]) });
+      } else if (edges.length > 0) {
+        acender(null);
+        escolher.current({ grupo: 'aresta', dados: elementos.arestas.find((a) => a.id === edges[0]) });
+      } else {
+        acender(null);
+        escolher.current(null);
+      }
     });
 
-    return () => cy.destroy();
+    return () => rede.destroy();
   }, [elementos]);
 
   return (

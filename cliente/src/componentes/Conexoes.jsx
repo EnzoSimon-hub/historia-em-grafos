@@ -4,7 +4,7 @@ import { useRecurso } from '../hooks/useRecurso';
 import { useEnvio } from '../hooks/useEnvio';
 import { useAvisos } from '../contexto/Avisos';
 import { useSessao } from '../contexto/Sessao';
-import { agruparConexoes } from '../dominio/conexoes';
+import { agruparConexoes, textoDaFonte } from '../dominio/conexoes';
 import { rotaDa } from '../dominio/entidades';
 import { Carregando } from './Carregando';
 import { MensagemErro } from './MensagemErro';
@@ -16,7 +16,7 @@ import { MensagemErro } from './MensagemErro';
  * atributos da ficha continuam na tela.
  */
 export function Conexoes({ entidadeId }) {
-  const { curador } = useSessao();
+  const { usuario, podePublicar } = useSessao();
   const { avisar } = useAvisos();
   const { dados, carregando, erro, recarregar } = useRecurso(() => relacoes.daEntidade(entidadeId), [entidadeId]);
   const remocao = useEnvio(async (relacao) => {
@@ -37,7 +37,7 @@ export function Conexoes({ entidadeId }) {
     <section aria-labelledby="titulo-conexoes">
       <div className="barra">
         <h3 id="titulo-conexoes">Conexões</h3>
-        {curador && (
+        {usuario && (
           <Link className="botao" to={`/relacoes/nova?origem=${encodeURIComponent(entidadeId)}`}>Criar relação</Link>
         )}
       </div>
@@ -49,12 +49,13 @@ export function Conexoes({ entidadeId }) {
 
       {grupos.map((grupo) => (
         <ul key={grupo.chave} className="conexoes">
-          {grupo.itens.map(({ vizinho, descricao, relacao }) => (
+          {grupo.itens.map(({ vizinho, descricao, fonte, autor, relacao }) => (
             <li key={vizinho.id}>
               <span className="tipo-relacao">{grupo.rotulo}</span>
               <Link to={rotaDa(vizinho)}>{vizinho.nome}</Link>
               {descricao && <small>{descricao}</small>}
-              {curador && (
+              <small className="fonte-conexao">{textoDaFonte({ fonte, autor })}</small>
+              {podePublicar && (
                 <button
                   type="button"
                   className="botao-perigo"

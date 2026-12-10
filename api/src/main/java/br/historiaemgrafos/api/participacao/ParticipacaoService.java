@@ -19,7 +19,7 @@ public class ParticipacaoService {
     public record Vinculado(ParticipacaoResposta participacao, boolean criada) {
     }
 
-    private static final List<String> ORDEM = List.of("descricao");
+    private static final List<String> ORDEM = List.of("descricao", "fonte");
 
     private final ParticipacaoRepository repository;
     private final PersonagemRepository personagens;
@@ -37,14 +37,14 @@ public class ParticipacaoService {
     public List<ParticipacaoResposta> eventosDe(String personagemId) {
         exigirPersonagem(personagemId);
         return repository.eventosDe(personagemId).stream()
-                .map(v -> new ParticipacaoResposta(EventoResposta.de(v.entidade()), v.descricao()))
+                .map(v -> new ParticipacaoResposta(EventoResposta.de(v.entidade()), v.descricao(), v.fonte(), v.autor()))
                 .toList();
     }
 
     public List<ParticipanteResposta> participantesDe(String eventoId) {
         eventos.encontrar(eventoId);
         return repository.participantesDe(eventoId).stream()
-                .map(v -> new ParticipanteResposta(PersonagemResposta.de(v.entidade()), v.descricao()))
+                .map(v -> new ParticipanteResposta(PersonagemResposta.de(v.entidade()), v.descricao(), v.fonte(), v.autor()))
                 .toList();
     }
 
@@ -53,20 +53,26 @@ public class ParticipacaoService {
         exigirPersonagem(personagemId);
         eventos.encontrar(eventoId);
         return repository.participacao(personagemId, eventoId)
-                .map(v -> new ParticipacaoResposta(EventoResposta.de(v.entidade()), v.descricao()))
+                .map(v -> new ParticipacaoResposta(EventoResposta.de(v.entidade()), v.descricao(), v.fonte(), v.autor()))
                 .orElseThrow(() -> RecursoNaoEncontradoException.participacao(personagemId, eventoId));
     }
 
+    /** A participação, se existir (sem 404). */
+    public java.util.Optional<ParticipacaoResposta> talvez(String personagemId, String eventoId) {
+        return repository.participacao(personagemId, eventoId)
+                .map(v -> new ParticipacaoResposta(EventoResposta.de(v.entidade()), v.descricao(), v.fonte(), v.autor()));
+    }
+
     /** Cria o vínculo ou atualiza a descrição de um já existente. Corpo ausente = sem descrição. */
-    public Vinculado vincular(String personagemId, String eventoId, ParticipacaoEntrada entrada) {
+    public Vinculado vincular(String personagemId, String eventoId, ParticipacaoEntrada entrada, String autor) {
         exigirPersonagem(personagemId);
         Evento evento = eventos.encontrar(eventoId);
-        ParticipacaoEntrada corpo = entrada == null ? new ParticipacaoEntrada(null) : entrada;
+        ParticipacaoEntrada corpo = entrada == null ? new ParticipacaoEntrada(null, null) : entrada;
         validador.validar(corpo, ORDEM);
 
         boolean existia = repository.existe(personagemId, eventoId);
-        repository.vincular(personagemId, eventoId, corpo.descricao());
-        return new Vinculado(new ParticipacaoResposta(EventoResposta.de(evento), corpo.descricao()), !existia);
+        repository.vincular(personagemId, eventoId, corpo.descricao(), corpo.fonte(), autor);
+        return new Vinculado(new ParticipacaoResposta(EventoResposta.de(evento), corpo.descricao(), corpo.fonte(), autor), !existia);
     }
 
     public void desvincular(String personagemId, String eventoId) {

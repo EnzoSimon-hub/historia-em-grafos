@@ -31,12 +31,12 @@ public class ParticipacaoRepository {
         return neo4j.query("""
                         MATCH (:Personagem {id: $personagem})-[r:PARTICIPOU_DA]->(e:Evento)
                         RETURN e.id AS id, e.nome AS nome, e.data AS data, e.descricao AS descricao,
-                               r.descricao AS vinculo
+                               r.descricao AS vinculo, r.fonte AS fonte, r.autor AS autor
                         ORDER BY e.nome""")
                 .bindAll(parametros(personagemId, null, null))
                 .fetch().all().stream()
                 .map(l -> new Vinculo<>(new Evento(texto(l, "id"), texto(l, "nome"), texto(l, "data"),
-                        texto(l, "descricao")), texto(l, "vinculo")))
+                        texto(l, "descricao")), texto(l, "vinculo"), texto(l, "fonte"), texto(l, "autor")))
                 .toList();
     }
 
@@ -45,12 +45,13 @@ public class ParticipacaoRepository {
         return neo4j.query("""
                         MATCH (p:Personagem)-[r:PARTICIPOU_DA]->(:Evento {id: $evento})
                         RETURN p.id AS id, p.nome AS nome, p.dinastia AS dinastia, p.nascimento AS nascimento,
-                               p.morte AS morte, p.regiao AS regiao, r.descricao AS vinculo
+                               p.morte AS morte, p.regiao AS regiao, r.descricao AS vinculo, r.fonte AS fonte, r.autor AS autor
                         ORDER BY p.nome""")
                 .bindAll(parametros(null, eventoId, null))
                 .fetch().all().stream()
                 .map(l -> new Vinculo<>(new Personagem(texto(l, "id"), texto(l, "nome"), texto(l, "dinastia"),
-                        inteiro(l, "nascimento"), inteiro(l, "morte"), texto(l, "regiao")), texto(l, "vinculo")))
+                        inteiro(l, "nascimento"), inteiro(l, "morte"), texto(l, "regiao")), texto(l, "vinculo"),
+                        texto(l, "fonte"), texto(l, "autor")))
                 .toList();
     }
 
@@ -59,11 +60,11 @@ public class ParticipacaoRepository {
         return neo4j.query("""
                         MATCH (:Personagem {id: $personagem})-[r:PARTICIPOU_DA]->(e:Evento {id: $evento})
                         RETURN e.id AS id, e.nome AS nome, e.data AS data, e.descricao AS descricao,
-                               r.descricao AS vinculo""")
+                               r.descricao AS vinculo, r.fonte AS fonte, r.autor AS autor""")
                 .bindAll(parametros(personagemId, eventoId, null))
                 .fetch().one()
                 .map(l -> new Vinculo<>(new Evento(texto(l, "id"), texto(l, "nome"), texto(l, "data"),
-                        texto(l, "descricao")), texto(l, "vinculo")));
+                        texto(l, "descricao")), texto(l, "vinculo"), texto(l, "fonte"), texto(l, "autor")));
     }
 
     public boolean existe(String personagemId, String eventoId) {
@@ -79,13 +80,21 @@ public class ParticipacaoRepository {
      * Devolve false se o personagem ou o evento não existir.
      */
     public boolean vincular(String personagemId, String eventoId, String descricao) {
+        return vincular(personagemId, eventoId, descricao, null, null);
+    }
+
+    /** Como o de cima, gravando também a fonte e o autor na aresta. */
+    public boolean vincular(String personagemId, String eventoId, String descricao, String fonte, String autor) {
+        Map<String, Object> parametros = parametros(personagemId, eventoId, descricao);
+        parametros.put("fonte", fonte);
+        parametros.put("autor", autor);
         return neo4j.query("""
                         MATCH (p:Personagem {id: $personagem})
                         MATCH (e:Evento {id: $evento})
                         MERGE (p)-[r:PARTICIPOU_DA]->(e)
-                        SET r.descricao = $descricao
+                        SET r.descricao = $descricao, r.fonte = $fonte, r.autor = $autor
                         RETURN count(r)""")
-                .bindAll(parametros(personagemId, eventoId, descricao))
+                .bindAll(parametros)
                 .fetchAs(Long.class).one().orElse(0L) > 0;
     }
 

@@ -16,7 +16,7 @@ import java.util.Map;
 public class ValidadorPersonagem {
 
     static final int ANO_MINIMO = -3000;
-    private static final List<String> ORDEM = List.of("nome", "dinastia", "nascimento", "morte", "regiao");
+    private static final List<String> ORDEM = List.of("nome", "dinastia", "nascimento", "morte", "regiao", "fonte");
 
     private final ValidadorDeCampos campos;
 

@@ -15,6 +15,8 @@ import { Carregando } from '../componentes/Carregando';
 import { MensagemErro } from '../componentes/MensagemErro';
 import { ListaVazia } from '../componentes/ListaVazia';
 import { ConfirmarExclusao } from '../componentes/ConfirmarExclusao';
+import { FilaDeContribuicoes } from '../componentes/FilaDeContribuicoes';
+import { Pessoas } from '../componentes/Pessoas';
 
 const PLURAL = { Personagem: 'Personagens', Evento: 'Eventos', Local: 'Locais' };
 const REMOVER = { Personagem: personagens.remover, Evento: eventos.remover, Local: locais.remover };
@@ -28,12 +30,42 @@ function textoDaCascata(quantas) {
 
 /*
  * /painel (proposta 7.2): números e tabela de todas as entidades, lidos do
- * grafo. Leitura para todos; editar, excluir e criar só para o curador.
+ * grafo. Leitura para todos; criar e editar para quem tem conta (novato envia para revisão); excluir para confiável e curador.
  * Busca e filtro ficam na URL e filtram no navegador (os dados já vieram).
  * Depois de excluir, o grafo é consultado de novo: números e tabela mudam juntos.
  */
 export function Painel() {
-  const { curador } = useSessao();
+  const { ehCurador } = useSessao();
+  const [parametros, setParametros] = useSearchParams();
+  const pedida = parametros.get('aba');
+  /* Fila e Pessoas são só do curador; qualquer outro valor cai no Acervo. */
+  const aba = ehCurador && ABAS.some(({ chave }) => chave === pedida) ? pedida : 'acervo';
+  const trocarAba = (chave) => setParametros(chave === 'acervo' ? {} : { aba: chave });
+
+  return (
+    <>
+      {ehCurador && (
+        <div className="abas" role="tablist" aria-label="Seções do painel">
+          {[{ chave: 'acervo', rotulo: 'Acervo' }, ...ABAS].map(({ chave, rotulo }) => (
+            <button key={chave} type="button" role="tab" aria-selected={aba === chave}
+                    className={aba === chave ? 'aba aba-ativa' : 'aba'} onClick={() => trocarAba(chave)}>
+              {rotulo}
+            </button>
+          ))}
+        </div>
+      )}
+      {aba === 'acervo' && <AbaAcervo />}
+      {aba === 'fila' && <FilaDeContribuicoes />}
+      {aba === 'pessoas' && <Pessoas />}
+    </>
+  );
+}
+
+const ABAS = [{ chave: 'fila', rotulo: 'Fila de revisão' }, { chave: 'pessoas', rotulo: 'Pessoas' }];
+
+/* A aba de sempre: números, busca e tabela das entidades. */
+function AbaAcervo() {
+  const { usuario, podePublicar } = useSessao();
   const { avisar } = useAvisos();
   const [parametros, setParametros] = useSearchParams();
   const { dados, carregando, erro, recarregar } = useRecurso(() => grafo.buscar(), []);
@@ -68,7 +100,7 @@ export function Painel() {
     <>
       <div className="barra">
         <h2>Painel do Curador</h2>
-        {curador && (
+        {usuario && (
           <div className="acoes" style={{ marginTop: 0 }}>
             <Link className="botao" to="/personagens/novo">+ Novo personagem</Link>
             <Link className="botao" to="/eventos/novo">+ Novo evento</Link>
@@ -113,7 +145,7 @@ export function Painel() {
                         <th scope="col">Tipo</th>
                         <th scope="col">Nome</th>
                         <th scope="col">Relações</th>
-                        {curador && <th scope="col">Ações</th>}
+                        {usuario && <th scope="col">Ações</th>}
                       </tr>
                     </thead>
                     <tbody>
@@ -123,10 +155,12 @@ export function Painel() {
                           <td>{no.entidade}</td>
                           <td><Link to={rotaDa(no)}>{no.nome}</Link></td>
                           <td>{relacoesDe(no.id)}</td>
-                          {curador && (
+                          {usuario && (
                             <td>
                               <Link className="botao" to={`${rotaDa(no)}/editar`}>Editar</Link>
-                              <button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setExcluindo(no); }}>Excluir</button>
+                              {podePublicar && (
+                                <button type="button" className="botao-perigo" onClick={() => { exclusao.limpar(); setExcluindo(no); }}>Excluir</button>
+                              )}
                             </td>
                           )}
                         </tr>

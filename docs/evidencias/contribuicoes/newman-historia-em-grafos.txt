@@ -1,0 +1,265 @@
+(node:47988) [DEP0176] DeprecationWarning: fs.F_OK is deprecated, use fs.constants.F_OK instead
+(Use `node --trace-deprecation ...` to show where the warning was created)
+newman
+
+História em Grafos — API
+
+□ 0. Sessão
+└ Entrar com senha errada (401)
+  POST http://localhost:8080/api/sessao [401 Unauthorized, 485B, 97ms]
+  √  401 Unauthorized
+  √  mensagem
+
+└ Escrever sem token (401)
+  POST http://localhost:8080/api/personagens [401 Unauthorized, 524B, 4ms]
+  √  401 Unauthorized
+  √  cabeçalho WWW-Authenticate
+  √  mensagem
+
+└ Entrar como curador
+  POST http://localhost:8080/api/sessao [200 OK, 571B, 68ms]
+  √  200 OK
+  √  token e validade
+
+□ 1. Consulta
+└ Listar personagens
+  GET http://localhost:8080/api/personagens [200 OK, 1.19kB, 32ms]
+  √  200 OK
+  √  devolve uma lista
+
+└ Filtrar por nome
+  GET http://localhost:8080/api/personagens?nome=henrique [200 OK, 615B, 35ms]
+  √  200 OK
+  √  só nomes com o termo
+
+└ Buscar por id
+  GET http://localhost:8080/api/personagens/PER-0002 [200 OK, 470B, 15ms]
+  √  200 OK
+  √  é Henrique VIII
+
+└ Buscar id inexistente (404)
+  GET http://localhost:8080/api/personagens/PER-9999 [404 Not Found, 487B, 15ms]
+  √  404 Not Found
+  √  erro padronizado
+
+□ 2. Criação
+└ Criar personagem
+  POST http://localhost:8080/api/personagens [201 Created, 517B, 51ms]
+  √  201 Created
+  √  cabeçalho Location
+
+└ Criar com dados inválidos (400)
+  POST http://localhost:8080/api/personagens [400 Bad Request, 572B, 17ms]
+  √  400 Bad Request
+  √  lista os campos
+
+└ Criar com JSON malformado (400)
+  POST http://localhost:8080/api/personagens [400 Bad Request, 485B, 11ms]
+  √  400 Bad Request
+  √  erro padronizado
+
+└ Criar com Content-Type errado (415)
+  POST http://localhost:8080/api/personagens [415 Unsupported Media Type, 523B, 11ms]
+  √  415 Unsupported Media Type
+  √  erro padronizado
+
+□ 3. Alteração
+└ Alterar personagem criado
+  PUT http://localhost:8080/api/personagens/PER-0007 [200 OK, 473B, 199ms]
+  √  200 OK
+  √  nome alterado
+
+└ Alterar id inexistente (404)
+  PUT http://localhost:8080/api/personagens/PER-9999 [404 Not Found, 487B, 18ms]
+  √  404 Not Found
+
+□ 4. Exclusão
+└ Excluir personagem criado
+  DELETE http://localhost:8080/api/personagens/PER-0007 [204 No Content, 282B, 108ms]
+  √  204 No Content
+
+└ Excluir de novo (404)
+  DELETE http://localhost:8080/api/personagens/PER-0007 [404 Not Found, 487B, 16ms]
+  √  404 Not Found
+
+└ Método não suportado na coleção (405)
+  DELETE http://localhost:8080/api/personagens [405 Method Not Allowed, 517B, 9ms]
+  √  405 Method Not Allowed
+  √  cabeçalho Allow
+
+□ 5. Eventos
+└ Listar eventos
+  GET http://localhost:8080/api/eventos [200 OK, 767B, 49ms]
+  √  200 OK
+  √  ordenados por nome
+
+└ Buscar evento por id
+  GET http://localhost:8080/api/eventos/EVE-0001 [200 OK, 436B, 37ms]
+  √  200 OK
+  √  é a Batalha de Bosworth
+
+└ Criar evento
+  POST http://localhost:8080/api/eventos [201 Created, 542B, 71ms]
+  √  201 Created
+  √  cabeçalho Location
+
+└ Criar evento inválido (400)
+  POST http://localhost:8080/api/eventos [400 Bad Request, 564B, 12ms]
+  √  400 Bad Request
+  √  erro padronizado
+  √  lista os campos
+
+└ Alterar evento criado
+  PUT http://localhost:8080/api/eventos/EVE-0005 [200 OK, 502B, 88ms]
+  √  200 OK
+  √  nome alterado
+
+□ 6. Participações
+└ Vincular personagem ao evento
+  PUT http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [201 Created, 665B, 213ms]
+  √  201 Created
+  √  cabeçalho Location
+  √  devolve o evento e a descrição
+
+└ Consultar a participação (endereço do Location)
+  GET http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [200 OK, 594B, 25ms]
+  √  200 OK
+  √  mesma descrição gravada
+
+└ Vincular de novo (atualiza, 200)
+  PUT http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [200 OK, 593B, 90ms]
+  √  200 OK
+  √  descrição atualizada
+
+└ Eventos do personagem
+  GET http://localhost:8080/api/personagens/PER-0001/eventos [200 OK, 747B, 57ms]
+  √  200 OK
+  √  inclui o evento uma única vez
+
+└ Participantes do evento
+  GET http://localhost:8080/api/eventos/EVE-0005/participantes [200 OK, 559B, 51ms]
+  √  200 OK
+  √  Henrique VII participou
+
+└ Vincular a evento inexistente (404)
+  PUT http://localhost:8080/api/personagens/PER-0001/eventos/EVE-9999 [404 Not Found, 500B, 21ms]
+  √  404 Not Found
+  √  erro padronizado
+
+└ Desvincular
+  DELETE http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [204 No Content, 282B, 98ms]
+  √  204 No Content
+
+└ Desvincular de novo (404)
+  DELETE http://localhost:8080/api/personagens/PER-0001/eventos/EVE-0005 [404 Not Found, 521B, 23ms]
+  √  404 Not Found
+  √  erro padronizado
+
+□ 7. Exclusão em cascata
+└ Vincular outra vez
+  PUT http://localhost:8080/api/personagens/PER-0002/eventos/EVE-0005 [201 Created, 627B, 79ms]
+  √  201 Created (sem corpo)
+
+└ Excluir evento criado
+  DELETE http://localhost:8080/api/eventos/EVE-0005 [204 No Content, 282B, 59ms]
+  √  204 No Content
+
+└ Participação saiu junto
+  GET http://localhost:8080/api/personagens/PER-0002/eventos [200 OK, 482B, 14ms]
+  √  200 OK
+  √  evento excluído não aparece
+
+└ Buscar evento excluído (404)
+  GET http://localhost:8080/api/eventos/EVE-0005 [404 Not Found, 479B, 11ms]
+  √  404 Not Found
+  √  erro padronizado
+
+□ 8. Locais
+└ Listar locais
+  GET http://localhost:8080/api/locais [200 OK, 609B, 34ms]
+  √  200 OK
+  √  lista com nome e tipo
+
+└ Criar local
+  POST http://localhost:8080/api/locais [201 Created, 498B, 63ms]
+  √  201 Created
+  √  cabeçalho Location
+
+└ Criar local inválido (400)
+  POST http://localhost:8080/api/locais [400 Bad Request, 499B, 11ms]
+  √  400 Bad Request
+  √  campo nome
+
+└ Alterar local criado
+  PUT http://localhost:8080/api/locais/LOC-0004 [200 OK, 435B, 99ms]
+  √  200 OK
+  √  nome novo
+
+□ 9. Relações
+└ Catálogo de tipos
+  GET http://localhost:8080/api/relacoes/tipos [200 OK, 1.24kB, 8ms]
+  √  200 OK
+  √  15 tipos
+
+└ Relações de Henrique VII
+  GET http://localhost:8080/api/relacoes?entidade=PER-0001 [200 OK, 1.17kB, 15ms]
+  √  200 OK
+  √  é pai de Henrique VIII
+
+└ Vincular personagem ao local
+  PUT http://localhost:8080/api/relacoes [201 Created, 576B, 76ms]
+  √  201 Created
+  √  destino é Local
+
+└ Vincular de novo (atualiza, 200)
+  PUT http://localhost:8080/api/relacoes [200 OK, 576B, 46ms]
+  √  200 OK
+  √  descrição nova
+
+└ Par fora do catálogo (400)
+  PUT http://localhost:8080/api/relacoes [400 Bad Request, 544B, 17ms]
+  √  400 Bad Request
+  √  explica o par aceito
+
+└ Desvincular
+  DELETE http://localhost:8080/api/relacoes?origem=PER-0003&tipo=VIVEU_EM&destino=LOC-0004 [204 No Content, 282B, 34ms]
+  √  204 No Content
+
+└ Desvincular de novo (404)
+  DELETE http://localhost:8080/api/relacoes?origem=PER-0003&tipo=VIVEU_EM&destino=LOC-0004 [404 Not Found, 492B, 31ms]
+  √  404 Not Found
+
+□ 10. Grafo
+└ Grafo completo
+  GET http://localhost:8080/api/grafo [200 OK, 4.55kB, 40ms]
+  √  200 OK
+  √  nós e arestas
+  √  local criado aparece
+
+└ Excluir local criado
+  DELETE http://localhost:8080/api/locais/LOC-0004 [204 No Content, 282B, 62ms]
+  √  204 No Content
+
+└ Local excluído saiu do grafo
+  GET http://localhost:8080/api/grafo [200 OK, 4.41kB, 16ms]
+  √  não aparece mais
+
+┌─────────────────────────┬───────────────────┬──────────────────┐
+│                         │          executed │           failed │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              iterations │                 1 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│                requests │                47 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│            test-scripts │                47 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│      prerequest-scripts │                 0 │                0 │
+├─────────────────────────┼───────────────────┼──────────────────┤
+│              assertions │                88 │                0 │
+├─────────────────────────┴───────────────────┴──────────────────┤
+│ total run duration: 6.3s                                       │
+├────────────────────────────────────────────────────────────────┤
+│ total data received: 18.19kB (approx)                          │
+├────────────────────────────────────────────────────────────────┤
+│ average response time: 48ms [min: 4ms, max: 213ms, s.d.: 44ms] │
+└────────────────────────────────────────────────────────────────┘

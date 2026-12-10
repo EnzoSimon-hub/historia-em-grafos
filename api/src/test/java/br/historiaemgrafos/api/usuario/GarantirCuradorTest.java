@@ -1,21 +1,20 @@
-package br.historiaemgrafos.api.seguranca;
+package br.historiaemgrafos.api.usuario;
+
+import br.historiaemgrafos.api.seguranca.CredencialDoCurador;
+import br.historiaemgrafos.api.seguranca.ServicoDeTokens;
 
 import org.junit.jupiter.api.Test;
 
 import java.time.Clock;
-import java.time.Duration;
 
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 /** A configuração do curador é conferida na subida, com mensagens em português. */
-class SessaoServiceTest {
+class GarantirCuradorTest {
 
-    private final ServicoDeTokens tokens = new ServicoDeTokens(
-            new ConfiguracaoDoToken("chave-de-teste-com-mais-de-32-caracteres", Duration.ofHours(2)), Clock.systemUTC());
-
-    private SessaoService com(String senha) {
-        return new SessaoService(new CredencialDoCurador("curador", senha), tokens, null);
+    private GarantirCurador com(String senha) {
+        return new GarantirCurador(new CredencialDoCurador("curador", senha), null, Clock.systemUTC());
     }
 
     @Test

@@ -26,6 +26,7 @@ class SessaoTest extends TesteDeIntegracao {
         String resposta = entrar("{\"usuario\":\"curador\",\"senha\":\"senha-de-teste\"}")
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.usuario").value("curador"))
+            .andExpect(jsonPath("$.papel").value("CURADOR"))
             .andExpect(jsonPath("$.token").value(not(emptyString())))
             .andExpect(jsonPath("$.expiraEm").exists())
             .andReturn().getResponse().getContentAsString();

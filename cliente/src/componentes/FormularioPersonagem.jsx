@@ -2,11 +2,12 @@ import { Link } from 'react-router';
 import { Campo } from './Campo';
 import { ResumoErros } from './ResumoErros';
 import { useFormulario } from '../hooks/useFormulario';
-import { paraEntradaPersonagem, validarPersonagem } from '../validacao/regras';
+import { comFonte, paraEntradaPersonagem, validarPersonagem } from '../validacao/regras';
+import { CampoFonte } from './CampoFonte';
 
-const VAZIO = { nome: '', dinastia: '', regiao: '', nascimento: '', morte: '' };
+const VAZIO = { nome: '', dinastia: '', regiao: '', nascimento: '', morte: '', fonte: '' };
 /* Ordem dos campos na tela: o foco vai para o primeiro com erro. */
-const ORDEM = ['nome', 'dinastia', 'regiao', 'nascimento', 'morte'];
+const ORDEM = ['nome', 'dinastia', 'regiao', 'nascimento', 'morte', 'fonte'];
 const DINASTIAS = ['Casa Tudor', 'Casa York', 'Casa Plantageneta', 'Casa Stuart'];
 
 /*
@@ -15,10 +16,10 @@ const DINASTIAS = ['Casa Tudor', 'Casa York', 'Casa Plantageneta', 'Casa Stuart'
  */
 export function FormularioPersonagem({
   inicial = VAZIO, aoEnviar, enviando = false, errosDoServidor = {}, erroGeral = null,
-  rotuloEnviar, destinoCancelar
+  rotuloEnviar, destinoCancelar, fonteObrigatoria = false
 }) {
   const { valores, alterar, erroDe, aoEnviar: validarEEnviar, temErroDeCampo } =
-    useFormulario(inicial, validarPersonagem, ORDEM, 'personagem', errosDoServidor);
+    useFormulario(inicial, comFonte(validarPersonagem, fonteObrigatoria), ORDEM, 'personagem', errosDoServidor);
 
   return (
     <form onSubmit={validarEEnviar((validos) => aoEnviar(paraEntradaPersonagem(validos)))} noValidate>
@@ -60,6 +61,9 @@ export function FormularioPersonagem({
           Use valores negativos para datas anteriores a Cristo. Deixe em branco quando a data for desconhecida.
         </small>
       </fieldset>
+
+      <CampoFonte prefixo="personagem" valor={valores.fonte} aoAlterar={alterar('fonte')} erro={erroDe('fonte')}
+                  obrigatoria={fonteObrigatoria} />
 
       <div className="acoes">
         <button type="submit" className="botao-principal" disabled={enviando}>

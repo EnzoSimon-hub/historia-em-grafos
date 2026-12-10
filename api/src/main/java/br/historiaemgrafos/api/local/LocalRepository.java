@@ -17,6 +17,11 @@ public interface LocalRepository extends Neo4jRepository<Local, String> {
     Integer maiorNumero();
 
     /** Grava com CREATE: um id repetido viola a restrição única em vez de sobrescrever. */
-    @Query("CREATE (l:Local {id: $id, nome: $nome, tipo: $tipo, descricao: $descricao}) RETURN l")
-    Local inserir(String id, String nome, String tipo, String descricao);
+    @Query("CREATE (l:Local {id: $id, nome: $nome, tipo: $tipo, descricao: $descricao, fonte: $fonte, autor: $autor}) RETURN l")
+    Local inserir(String id, String nome, String tipo, String descricao, String fonte, String autor);
+
+    /** Sem fonte nem autor (acervo de exemplo). */
+    default Local inserir(String id, String nome, String tipo, String descricao) {
+        return inserir(id, nome, tipo, descricao, null, null);
+    }
 }

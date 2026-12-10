@@ -2,6 +2,8 @@ import { useNavigate, useParams } from 'react-router';
 import * as locais from '../api/locais';
 import { useRecurso } from '../hooks/useRecurso';
 import { useEnvio } from '../hooks/useEnvio';
+import { ENVIADO_PARA_REVISAO, gravar } from '../api/escrita';
+import { useSessao } from '../contexto/Sessao';
 import { useAvisos } from '../contexto/Avisos';
 import { Trilha } from '../componentes/Trilha';
 import { Carregando } from '../componentes/Carregando';
@@ -19,14 +21,19 @@ export function EdicaoLocal() {
 function NovoLocal() {
   const navegar = useNavigate();
   const { avisar } = useAvisos();
-  const envio = useEnvio(locais.criar);
+  const { papel } = useSessao();
+  const envio = useEnvio((entrada) => gravar(papel, 'CRIAR_LOCAL', { dados: entrada }));
 
   async function salvar(entrada) {
-    const criado = await envio.enviar(entrada);
-    if (criado) {
-      avisar('Local criado.');
-      navegar(`/locais/${criado.id}`);
+    const resultado = await envio.enviar(entrada);
+    if (!resultado) return;
+    if (resultado.enviadaParaRevisao) {
+      avisar(ENVIADO_PARA_REVISAO);
+      navegar('/minhas-contribuicoes');
+      return;
     }
+    avisar('Local criado.');
+    navegar(`/locais/${resultado.resposta.id}`);
   }
 
   return (
@@ -38,7 +45,8 @@ function NovoLocal() {
         enviando={envio.enviando}
         errosDoServidor={envio.errosDeCampo}
         erroGeral={erroSemCampos(envio.erro)}
-        rotuloEnviar="Salvar local"
+        rotuloEnviar={papel === 'NOVATO' ? 'Enviar para revisão' : 'Salvar local'}
+        fonteObrigatoria={papel !== 'CURADOR'}
         destinoCancelar="/locais"
       />
     </>
@@ -49,13 +57,19 @@ function EditarLocal({ id }) {
   const navegar = useNavigate();
   const { avisar } = useAvisos();
   const { dados: local, carregando, erro, recarregar } = useRecurso(() => locais.buscar(id), [id]);
-  const envio = useEnvio((entrada) => locais.atualizar(id, entrada));
+  const { papel } = useSessao();
+  const envio = useEnvio((entrada) => gravar(papel, 'EDITAR_LOCAL', { alvo: id, dados: entrada }));
 
   async function salvar(entrada) {
-    if (await envio.enviar(entrada)) {
-      avisar('Local atualizado.');
-      navegar(`/locais/${id}`);
+    const resultado = await envio.enviar(entrada);
+    if (!resultado) return;
+    if (resultado.enviadaParaRevisao) {
+      avisar(ENVIADO_PARA_REVISAO);
+      navegar('/minhas-contribuicoes');
+      return;
     }
+    avisar('Local atualizado.');
+    navegar(`/locais/${id}`);
   }
 
   return (
@@ -79,7 +93,8 @@ function EditarLocal({ id }) {
             enviando={envio.enviando}
             errosDoServidor={envio.errosDeCampo}
             erroGeral={erroSemCampos(envio.erro)}
-            rotuloEnviar="Salvar alterações"
+            rotuloEnviar={papel === 'NOVATO' ? 'Enviar para revisão' : 'Salvar alterações'}
+            fonteObrigatoria={papel !== 'CURADOR'}
             destinoCancelar={`/locais/${id}`}
           />
         </>

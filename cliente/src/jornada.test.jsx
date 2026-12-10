@@ -29,7 +29,7 @@ function apiEmMemoria() {
 
   function responder({ metodo, caminho, busca, corpo }) {
     const [, , recurso, id] = caminho.split('/');
-    if (caminho === '/api/sessao') return { corpo: { usuario: corpo.usuario, token: 'token-da-jornada', expiraEm: '2999-01-01T00:00:00Z' } };
+    if (caminho === '/api/sessao') return { corpo: { usuario: corpo.usuario, nome: 'Curador', papel: 'CURADOR', token: 'token-da-jornada', expiraEm: '2999-01-01T00:00:00Z' } };
     if (caminho === '/api/grafo') {
       return { corpo: { nos: todas().map(({ id: i, entidade, nome, ...atributos }) => ({ id: i, entidade, nome, atributos })), arestas: relacoes } };
     }
@@ -80,11 +80,11 @@ describe('jornadas completas', () => {
 
     /* Entrar */
     await usuario.click(screen.getByRole('button', { name: 'Entrar' }));
-    const janela = screen.getByRole('dialog', { name: 'Entrar como curador' });
+    const janela = screen.getByRole('dialog', { name: 'Entrar' });
     await usuario.type(within(janela).getByLabelText(/Usuário/), 'curador');
     await usuario.type(within(janela).getByLabelText(/Senha/), 'senha');
     await usuario.click(within(janela).getByRole('button', { name: 'Entrar' }));
-    expect(await screen.findByText('Curador: curador')).toBeInTheDocument();
+    expect(await screen.findByText('Curador (curador)')).toBeInTheDocument();
 
     /* Consultar e visualizar */
     await usuario.click(within(menu()).getByRole('link', { name: 'Personagens' }));
@@ -167,5 +167,160 @@ describe('jornadas completas', () => {
     expect(screen.queryByRole('button', { name: 'Excluir' })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /^Remover/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Criar relação' })).not.toBeInTheDocument();
+  });
+});
+
+/*
+ * API em memória com contas e papéis: o token diz quem está pedindo, o novato
+ * só propõe (403 nas escritas diretas), o curador aprova e promove.
+ */
+function apiComContas() {
+  const usuarios = { curador: { nome: 'Curador', senha: 'senha-do-curador', papel: 'CURADOR' } };
+  const personagens = [{ ...HENRIQUE }, { ...ELIZABETH }, { ...RICARDO }];
+  const relacoes = [];
+  const contribuicoes = [];
+  let proximo = 4;
+  const todas = () => personagens.map((p) => ({ ...p, entidade: 'Personagem' }));
+  const ponta = (id) => ({ id, nome: personagens.find((p) => p.id === id).nome, entidade: 'Personagem' });
+  const quem = (cabecalhos) => (cabecalhos.Authorization ?? '').replace('Bearer token-', '') || null;
+  const papelDe = (login) => usuarios[login]?.papel;
+  const proibido = { status: 403, corpo: problema(403, 'Sem permissão', 'Novatos enviam mudanças como contribuição, para revisão.') };
+  const contar = (login, estado) => contribuicoes.filter((c) => c.enviadaPor === login && c.estado === estado).length;
+
+  function responder({ metodo, caminho, busca, corpo, cabecalhos }) {
+    const login = quem(cabecalhos);
+    const partes = caminho.split('/');
+    if (caminho === '/api/usuarios' && metodo === 'POST') {
+      usuarios[corpo.login] = { nome: corpo.nome, senha: corpo.senha, papel: 'NOVATO' };
+      return { status: 201, corpo: { login: corpo.login, nome: corpo.nome, papel: 'NOVATO' } };
+    }
+    if (caminho === '/api/usuarios') {
+      return { corpo: Object.entries(usuarios).map(([l, u]) => ({ login: l, nome: u.nome, papel: u.papel,
+        aprovadas: contar(l, 'APROVADA'), recusadas: contar(l, 'RECUSADA'), pendentes: contar(l, 'PENDENTE') })) };
+    }
+    if (partes[2] === 'usuarios' && partes[4] === 'papel') {
+      usuarios[partes[3]].papel = corpo.papel;
+      return { corpo: { login: partes[3], ...usuarios[partes[3]] } };
+    }
+    if (caminho === '/api/sessao') {
+      const u = usuarios[corpo.usuario];
+      if (!u || u.senha !== corpo.senha) return { status: 401, corpo: problema(401, 'Não autenticado', 'Usuário ou senha incorretos.') };
+      return { corpo: { usuario: corpo.usuario, nome: u.nome, papel: u.papel, token: `token-${corpo.usuario}`, expiraEm: '2999-01-01T00:00:00Z' } };
+    }
+    if (caminho === '/api/grafo') {
+      return { corpo: { nos: todas().map(({ id, entidade, nome, ...atributos }) => ({ id, entidade, nome, atributos })), arestas: relacoes } };
+    }
+    if (caminho === '/api/relacoes/tipos') return { corpo: TIPOS_DO_CATALOGO };
+    if (caminho === '/api/relacoes') {
+      const alvo = busca.get('entidade');
+      return { corpo: relacoes.filter((r) => r.origem === alvo || r.destino === alvo)
+        .map((r) => ({ ...r, origem: ponta(r.origem), destino: ponta(r.destino) })) };
+    }
+    if (caminho === '/api/contribuicoes' && metodo === 'POST') {
+      const nova = { id: `CON-${String(contribuicoes.length + 1).padStart(4, '0')}`, ...corpo, fonte: corpo.dados.fonte,
+        estado: 'PENDENTE', enviadaPor: login, atual: null, criadaEm: '2026-12-09T10:00:00Z', motivo: null,
+        parecer: { veredito: 'SEM_DADOS', explicacao: 'O Wikidata não decide.', evidencias: [] } };
+      contribuicoes.push(nova);
+      return { status: 201, corpo: nova };
+    }
+    if (caminho === '/api/contribuicoes') {
+      const visiveis = contribuicoes.filter((c) => (papelDe(login) === 'CURADOR' || c.enviadaPor === login)
+        && (!busca.get('estado') || c.estado === busca.get('estado')));
+      return { corpo: visiveis.map((c) => ({ ...c, aprovadasDoAutor: contar(c.enviadaPor, 'APROVADA'), recusadasDoAutor: contar(c.enviadaPor, 'RECUSADA') })) };
+    }
+    if (partes[2] === 'contribuicoes' && partes[4] === 'aprovar') {
+      const c = contribuicoes.find((x) => x.id === partes[3]);
+      relacoes.push({ ...c.dados, autor: c.enviadaPor });
+      c.estado = 'APROVADA';
+      return { corpo: c };
+    }
+    if (partes[2] === 'personagens') {
+      const id = partes[3];
+      if (!id && metodo === 'GET') return { corpo: personagens };
+      if (!id && metodo === 'POST') {
+        if (papelDe(login) === 'NOVATO') return proibido;
+        const novo = { id: `PER-${String(proximo++).padStart(4, '0')}`, dinastia: null, regiao: null, nascimento: null,
+          morte: null, ...corpo, autor: login };
+        personagens.push(novo);
+        return { status: 201, corpo: novo };
+      }
+      const item = personagens.find((p) => p.id === id);
+      return item ? { corpo: item } : { status: 404, corpo: problema(404, 'Recurso não encontrado', id) };
+    }
+    if (metodo === 'GET') return { corpo: [] };
+    return { status: 404, corpo: problema(404, 'Rota não encontrada', caminho) };
+  }
+
+  return simularFetch(new Proxy({}, { get: () => responder }));
+}
+
+async function entrarComo(usuario, login, senha) {
+  await usuario.click(screen.getByRole('button', { name: 'Entrar' }));
+  const janela = screen.getByRole('dialog', { name: 'Entrar' });
+  await usuario.type(within(janela).getByLabelText(/Usuário/), login);
+  await usuario.type(within(janela).getByLabelText(/Senha/), senha);
+  await usuario.click(within(janela).getByRole('button', { name: 'Entrar' }));
+}
+
+describe('jornada da confiança conquistada', () => {
+  it('cadastrar → propor → curador aprova e promove → agora publica direto, com fonte e autor', async () => {
+    const falso = apiComContas();
+    const { usuario } = renderizarEm('/cadastro');
+    const campoDoForm = (rotulo) => screen.getByLabelText(new RegExp(`^${rotulo}`));
+
+    /* 1. Ana cria a conta e já entra como novata. */
+    await usuario.type(campoDoForm('Login'), 'ana');
+    await usuario.type(campoDoForm('Nome'), 'Ana Lima');
+    await usuario.type(campoDoForm('Senha'), 'segredo123');
+    await usuario.click(screen.getByRole('button', { name: 'Criar conta' }));
+    expect(await screen.findByText('Ana Lima (novato)')).toBeInTheDocument();
+
+    /* 2. Propõe "Henrique VII PAI_DE Elizabeth I" com fonte: vai para a fila, não para o acervo. */
+    await usuario.click(within(menu()).getByRole('link', { name: 'Personagens' }));
+    await usuario.click(await screen.findByRole('link', { name: 'Henrique VII' }));
+    await usuario.click(await screen.findByRole('link', { name: 'Criar relação' }));
+    await waitFor(() => expect(within(campoDoForm('Origem')).getAllByRole('option').length).toBeGreaterThan(1));
+    await usuario.selectOptions(campoDoForm('Tipo'), 'PAI_DE');
+    await usuario.selectOptions(campoDoForm('Destino'), 'PER-0002');
+    await usuario.type(campoDoForm('Fonte'), 'Starkey 2008');
+    await usuario.click(screen.getByRole('button', { name: 'Enviar para revisão' }));
+    expect(await screen.findByText('Enviado para revisão. Aparece no acervo depois de aprovado.')).toBeInTheDocument();
+    expect(await screen.findByText('Esperando revisão')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Sair' }));
+
+    /* 3. O curador vê na fila, aprova e promove a Ana. */
+    await entrarComo(usuario, 'curador', 'senha-do-curador');
+    expect(await screen.findByText('Curador (curador)')).toBeInTheDocument();
+    await usuario.click(within(menu()).getByRole('link', { name: 'Painel' }));
+    await usuario.click(await screen.findByRole('tab', { name: 'Fila de revisão' }));
+    const item = (await screen.findByText('Nova relação: Henrique VII —PAI_DE→ Elizabeth I')).closest('article');
+    expect(within(item).getByText('ana (0 aprovadas, 0 recusadas)')).toBeInTheDocument();
+    await usuario.click(within(item).getByRole('button', { name: 'Aprovar' }));
+    expect(await screen.findByText('Contribuição aprovada e publicada.')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('tab', { name: 'Pessoas' }));
+    const linha = (await screen.findByRole('cell', { name: 'Ana Lima' })).closest('tr');
+    expect(within(linha).getByRole('cell', { name: '1' })).toBeInTheDocument();
+    await usuario.click(within(linha).getByRole('button', { name: 'Tornar confiável' }));
+    expect(await screen.findByText('Ana Lima agora é confiável.')).toBeInTheDocument();
+    await usuario.click(screen.getByRole('button', { name: 'Sair' }));
+
+    /* 4. A Ana, agora confiável, publica direto (POST em /api/personagens). */
+    await entrarComo(usuario, 'ana', 'segredo123');
+    expect(await screen.findByText('Ana Lima (confiável)')).toBeInTheDocument();
+    await usuario.click(within(menu()).getByRole('link', { name: 'Personagens' }));
+    await usuario.click(await screen.findByRole('link', { name: '+ Novo personagem' }));
+    await usuario.type(campoDoForm('Nome'), 'Ana Bolena');
+    await usuario.type(campoDoForm('Fonte'), 'Ives 2004');
+    await usuario.click(screen.getByRole('button', { name: 'Salvar personagem' }));
+    expect(await screen.findByText('Personagem criado.')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 2, name: 'Ana Bolena' })).toBeInTheDocument();
+    expect(screen.getByText('Ives 2004')).toBeInTheDocument();
+    const posts = falso.mock.calls.filter(([url, op]) => op?.method === 'POST' && url === '/api/personagens');
+    expect(posts).toHaveLength(1);
+
+    /* 5. A relação aprovada aparece na ficha com a fonte e o nome de quem propôs. */
+    await usuario.click(within(menu()).getByRole('link', { name: 'Personagens' }));
+    await usuario.click(await screen.findByRole('link', { name: 'Henrique VII' }));
+    expect(await screen.findByText('Fonte: Starkey 2008 · por ana')).toBeInTheDocument();
   });
 });

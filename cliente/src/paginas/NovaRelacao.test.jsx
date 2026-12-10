@@ -105,7 +105,31 @@ describe('NovaRelacao', () => {
   it('visitante vê a janela de login em vez do formulário', async () => {
     api();
     renderizarEm('/relacoes/nova');
-    expect(screen.getByRole('dialog', { name: 'Entrar como curador' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Entrar' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { level: 2, name: 'Nova relação' })).not.toBeInTheDocument();
+  });
+});
+
+describe('NovaRelacao — novato', () => {
+  it('envia a relação para revisão como VINCULAR_RELACAO', async () => {
+    const falso = api({
+      'POST /api/contribuicoes': { status: 201, corpo: { id: 'CON-0001', operacao: 'VINCULAR_RELACAO', estado: 'PENDENTE' } },
+      'GET /api/contribuicoes': { corpo: [] }
+    });
+    const { usuario } = renderizarEm('/relacoes/nova?origem=PER-0001', { papel: 'NOVATO' });
+    await screen.findByRole('heading', { level: 2, name: 'Nova relação' });
+    await waitFor(() => expect(within(campo('Origem')).getAllByRole('option').length).toBeGreaterThan(1));
+    await usuario.selectOptions(campo('Tipo'), 'PAI_DE');
+    await usuario.selectOptions(campo('Destino'), 'PER-0002');
+    await usuario.type(campo('Fonte'), 'Starkey 2008');
+    await usuario.click(screen.getByRole('button', { name: 'Enviar para revisão' }));
+
+    await screen.findByText('Enviado para revisão. Aparece no acervo depois de aprovado.');
+    const post = falso.mock.calls.find(([url, op]) => url === '/api/contribuicoes' && op?.method === 'POST');
+    expect(JSON.parse(post[1].body)).toEqual({
+      operacao: 'VINCULAR_RELACAO', alvo: null,
+      dados: { origem: 'PER-0001', tipo: 'PAI_DE', destino: 'PER-0002', descricao: null, fonte: 'Starkey 2008' }
+    });
+    expect(falso.mock.calls.some(([, op]) => op?.method === 'PUT')).toBe(false);
   });
 });

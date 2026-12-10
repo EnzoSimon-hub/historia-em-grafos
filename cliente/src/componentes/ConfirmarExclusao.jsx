@@ -6,7 +6,10 @@ import { MensagemErro } from './MensagemErro';
  * Enquanto a exclusão está em andamento o botão fica desabilitado, para um
  * clique duplo não mandar dois DELETE.
  */
-export function ConfirmarExclusao({ aberto, titulo, texto, aoConfirmar, aoCancelar, enviando = false, erro = null }) {
+export function ConfirmarExclusao({
+  aberto, titulo, texto, aoConfirmar, aoCancelar, enviando = false, erro = null,
+  rotuloConfirmar = 'Excluir', rotuloEnviando = 'Excluindo…'
+}) {
   const dialogo = useRef(null);
   const idTitulo = useId();
 
@@ -29,7 +32,7 @@ export function ConfirmarExclusao({ aberto, titulo, texto, aoConfirmar, aoCancel
       {erro && <MensagemErro erro={erro} />}
       <div className="acoes">
         <button type="button" className="botao-perigo" onClick={aoConfirmar} disabled={enviando}>
-          {enviando ? 'Excluindo…' : 'Excluir'}
+          {enviando ? rotuloEnviando : rotuloConfirmar}
         </button>
         <button type="button" onClick={aoCancelar} disabled={enviando}>Cancelar</button>
       </div>

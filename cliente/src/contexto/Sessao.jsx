@@ -3,8 +3,11 @@ import { ligarSessao } from '../api/cliente';
 import { useAvisos } from './Avisos';
 
 /*
- * Estado compartilhado da sessão do curador: quem entrou, o token e se a
- * janela de login está aberta. Fica acima de todas as rotas, como os avisos.
+ * Estado compartilhado da sessão: quem entrou (login, nome e papel), o token e
+ * se a janela de login está aberta. Fica acima de todas as rotas, como os avisos.
+ *
+ * - Papel: NOVATO (propõe para revisão), CONFIAVEL (publica direto) ou
+ *   CURADOR (publica, revisa a fila e decide em quem confiar).
  *
  * - A sessão é guardada no localStorage (proposta, seção 9) e relida ao abrir
  *   a página; sessão vencida ou com formato estranho é descartada.
@@ -17,6 +20,9 @@ export const CHAVE_DA_SESSAO = 'historia-em-grafos:sessao';
 const SESSAO_EXPIRADA = 'Sua sessão expirou. Entre de novo.';
 const MAIOR_ATRASO_MS = 2 ** 31 - 1;
 const SessaoContexto = createContext(null);
+export const PAPEIS = ['NOVATO', 'CONFIAVEL', 'CURADOR'];
+/* Como o papel aparece no cabeçalho: "Ana Lima (novato)". */
+export const ROTULO_DO_PAPEL = { NOVATO: 'novato', CONFIAVEL: 'confiável', CURADOR: 'curador' };
 
 /*
  * O navegador pode bloquear o armazenamento (dados do site desligados): aí
@@ -34,10 +40,11 @@ export function lerSessaoGuardada(agora = Date.now()) {
   const texto = armazenamento.ler();
   if (texto === null) return null;
   try {
-    const { usuario, token, expiraEm } = JSON.parse(texto) ?? {};
+    const { usuario, nome, papel, token, expiraEm } = JSON.parse(texto) ?? {};
+    /* Sessão sem papel é da versão anterior (só curador): descarta e pede login de novo. */
     const valida = typeof usuario === 'string' && typeof token === 'string' && typeof expiraEm === 'string'
-      && Date.parse(expiraEm) > agora;
-    if (valida) return { usuario, token, expiraEm };
+      && PAPEIS.includes(papel) && Date.parse(expiraEm) > agora;
+    if (valida) return { usuario, nome: typeof nome === 'string' ? nome : usuario, papel, token, expiraEm };
   } catch {
     /* JSON quebrado: cai no descarte abaixo. */
   }
@@ -78,14 +85,38 @@ export function SessaoProvedor({ children }) {
     else armazenamento.apagar();
   }, [sessao]);
 
-  useEffect(() => ligarSessao({
+  /* O que fazer quando a API recusar a sessão: sempre a versão atual (avisar pode mudar). */
+  const aoRecusarAtual = useRef(null);
+  aoRecusarAtual.current = (mensagem) => {
+    despachar({ tipo: 'sair' });
+    despachar({ tipo: 'abrirJanela', motivo: mensagem });
+    avisar(mensagem, 'erro');
+  };
+  const ligacao = useMemo(() => ({
     lerToken: () => tokenAtual.current,
-    aoRecusar: (mensagem) => {
-      despachar({ tipo: 'sair' });
-      despachar({ tipo: 'abrirJanela', motivo: mensagem });
-      avisar(mensagem, 'erro');
-    }
-  }), [avisar]);
+    aoRecusar: (mensagem) => aoRecusarAtual.current(mensagem)
+  }), []);
+
+  /*
+   * Liga a sessão já no primeiro render. Os efeitos dos filhos rodam antes
+   * dos efeitos deste provedor: uma tela que consulta a API ao abrir (fila,
+   * minhas contribuições) mandaria a primeira requisição sem token se a
+   * ligação esperasse um useEffect — e um F5 derrubaria a sessão.
+   */
+  const ligadaNoRender = useRef(false);
+  if (!ligadaNoRender.current) {
+    ligarSessao(ligacao);
+    ligadaNoRender.current = true;
+  }
+  /*
+   * Sem desligar na limpeza: no StrictMode (modo dev) a limpeza roda e os
+   * efeitos dos filhos rodam de novo ANTES deste religar — a consulta repetida
+   * sairia sem token. O provedor fica na raiz da aplicação; quem montar outro
+   * provedor (um teste novo) liga a sessão dele já no render.
+   */
+  useEffect(() => {
+    ligarSessao(ligacao);
+  }, [ligacao]);
 
   /* Prazo do token: quando acabar com a página aberta, encerra a sessão. */
   useEffect(() => {
@@ -104,9 +135,20 @@ export function SessaoProvedor({ children }) {
   const abrirJanela = useCallback((motivo) => despachar({ tipo: 'abrirJanela', motivo }), []);
   const fecharJanela = useCallback(() => despachar({ tipo: 'fecharJanela' }), []);
 
-  const valor = useMemo(() => ({
-    curador: sessao?.usuario ?? null, sessao, janela: estado.janela, entrar, sair, abrirJanela, fecharJanela
-  }), [sessao, estado.janela, entrar, sair, abrirJanela, fecharJanela]);
+  const valor = useMemo(() => {
+    const papel = sessao?.papel ?? null;
+    const ehCurador = papel === 'CURADOR';
+    return {
+      usuario: sessao?.usuario ?? null,
+      nome: sessao?.nome ?? sessao?.usuario ?? null,
+      papel,
+      ehCurador,
+      /* Confiável e curador publicam direto; novato envia para revisão. */
+      podePublicar: papel === 'CONFIAVEL' || ehCurador,
+      curador: ehCurador ? sessao.usuario : null,
+      sessao, janela: estado.janela, entrar, sair, abrirJanela, fecharJanela
+    };
+  }, [sessao, estado.janela, entrar, sair, abrirJanela, fecharJanela]);
   return <SessaoContexto.Provider value={valor}>{children}</SessaoContexto.Provider>;
 }
 

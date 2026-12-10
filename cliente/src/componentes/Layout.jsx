@@ -1,6 +1,6 @@
-import { NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet } from 'react-router';
 import { ListaAvisos, useAvisos } from '../contexto/Avisos';
-import { useSessao } from '../contexto/Sessao';
+import { ROTULO_DO_PAPEL, useSessao } from '../contexto/Sessao';
 import { JanelaLogin } from './JanelaLogin';
 
 const MENU = [
@@ -30,7 +30,7 @@ export function Layout() {
             ))}
           </ul>
         </nav>
-        <AreaDoCurador />
+        <AreaDaSessao />
       </header>
 
       <ListaAvisos />
@@ -50,20 +50,22 @@ export function Layout() {
   );
 }
 
-function AreaDoCurador() {
-  const { curador, sair, abrirJanela } = useSessao();
+function AreaDaSessao() {
+  const { usuario, nome, papel, sair, abrirJanela } = useSessao();
   const { avisar } = useAvisos();
 
-  if (!curador) {
+  if (!usuario) {
     return (
       <div className="sessao">
         <button type="button" onClick={() => abrirJanela()}>Entrar</button>
+        <Link to="/cadastro">Criar conta</Link>
       </div>
     );
   }
   return (
     <div className="sessao">
-      <span>Curador: {curador}</span>
+      <span>{nome} ({ROTULO_DO_PAPEL[papel]})</span>
+      <Link to="/minhas-contribuicoes">Minhas contribuições</Link>
       <button type="button" onClick={() => { sair(); avisar('Sessão encerrada.'); }}>Sair</button>
     </div>
   );

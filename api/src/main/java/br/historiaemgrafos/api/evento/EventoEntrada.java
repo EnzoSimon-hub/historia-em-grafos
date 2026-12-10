@@ -18,15 +18,19 @@ public record EventoEntrada(
         String data,
 
         @Size(max = 500, message = "deve ter no máximo 500 caracteres")
-        String descricao) {
+        String descricao,
+
+        @Size(max = 300, message = "deve ter no máximo 300 caracteres")
+        String fonte) {
 
     /** Ordem dos campos nas respostas de erro. */
-    static final List<String> ORDEM = List.of("nome", "data", "descricao");
+    static final List<String> ORDEM = List.of("nome", "data", "descricao", "fonte");
 
     public EventoEntrada {
         nome = nome == null ? null : nome.trim();
         data = opcional(data);
         descricao = opcional(descricao);
+        fonte = opcional(fonte);
     }
 
     private static String opcional(String texto) {

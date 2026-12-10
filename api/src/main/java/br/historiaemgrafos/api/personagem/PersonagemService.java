@@ -34,16 +34,16 @@ public class PersonagemService {
      * Se outro cadastro simultâneo pegar o mesmo id, a restrição única do banco recusa
      * a gravação e a resposta é 409, em vez de um sobrescrever o outro.
      */
-    public PersonagemResposta criar(PersonagemEntrada entrada) {
+    public PersonagemResposta criar(PersonagemEntrada entrada, String autor) {
         validador.validar(entrada);
         Integer maior = repository.maiorNumero();
         String id = String.format("PER-%04d", (maior == null ? 0 : maior) + 1);
         return PersonagemResposta.de(repository.inserir(id, entrada.nome(), entrada.dinastia(),
-                entrada.nascimento(), entrada.morte(), entrada.regiao()));
+                entrada.nascimento(), entrada.morte(), entrada.regiao(), entrada.fonte(), autor));
     }
 
     /** Substituição completa: campo ausente no corpo vira null. O id é sempre o da URL. */
-    public PersonagemResposta atualizar(String id, PersonagemEntrada entrada) {
+    public PersonagemResposta atualizar(String id, PersonagemEntrada entrada, String autor) {
         Personagem existente = encontrar(id);
         validador.validar(entrada);
         existente.setNome(entrada.nome());
@@ -51,6 +51,8 @@ public class PersonagemService {
         existente.setNascimento(entrada.nascimento());
         existente.setMorte(entrada.morte());
         existente.setRegiao(entrada.regiao());
+        existente.setFonte(entrada.fonte());
+        existente.setAutor(autor);
         return PersonagemResposta.de(repository.save(existente));
     }
 
@@ -60,5 +62,10 @@ public class PersonagemService {
 
     private Personagem encontrar(String id) {
         return repository.findById(id).orElseThrow(() -> RecursoNaoEncontradoException.personagem(id));
+    }
+
+    /** Recria uma entidade excluída com o mesmo id e os mesmos valores (usado pelo desfazer). */
+    public PersonagemResposta restaurar(PersonagemResposta r) {
+        return PersonagemResposta.de(repository.inserir(r.id(), r.nome(), r.dinastia(), r.nascimento(), r.morte(), r.regiao(), r.fonte(), r.autor()));
     }
 }

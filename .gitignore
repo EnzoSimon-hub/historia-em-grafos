@@ -9,3 +9,6 @@ api/target/
 
 # Senha do curador e chave dos tokens (Etapa 08): ficam só na máquina.
 api/config/local.properties
+
+# Cache das consultas ao Wikidata feitas pela IA auditora.
+api/config/cache-wikidata/
