@@ -25,6 +25,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -157,5 +158,25 @@ class LimiteDiarioTest extends TesteDeIntegracao {
 
         assertThat(aceitas).isEqualTo(5);
         assertThat(configuracoes.usadasHoje()).isEqualTo(5);
+    }
+
+    /* Sem restrição de unicidade, dois MERGE simultâneos num banco novo podiam criar dois nós,
+       e daí em diante toda leitura (.one()) falharia. */
+    @Test
+    void soPodeExistirUmNoDeConfiguracao() {
+        configuracoes.ler();
+        assertThatThrownBy(() -> neo4j.query("CREATE (:Configuracao {id: 'geral'})").run())
+                .isInstanceOf(RuntimeException.class);
+    }
+
+    /* A decisão roda na requisição da proposta: se ler a configuração falhar, a proposta já foi
+       gravada. Ela tem que responder 201 e nascer com parecer "indisponível", não 500 e "Auditando…". */
+    @Test
+    void falhaAoLerAConfiguracaoNaoDerrubaAProposta() throws Exception {
+        configurar(true, "claude-haiku-5-5", 5);
+        neo4j.query("MATCH (c:Configuracao) SET c.limiteDiario = 'quebrado'").run();
+        String id = proporRelacao("a");
+        assertThat(parecer(id)).containsExactly("INDISPONIVEL", Auditor.FALHA_GERAL);
+        assertThat(juiz.recebidos).isEmpty();
     }
 }

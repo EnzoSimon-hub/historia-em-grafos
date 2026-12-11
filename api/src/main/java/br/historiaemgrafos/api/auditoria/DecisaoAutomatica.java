@@ -5,6 +5,8 @@ import br.historiaemgrafos.api.configuracao.ConfiguracaoService;
 import br.historiaemgrafos.api.contribuicao.ContribuicaoProposta;
 import br.historiaemgrafos.api.contribuicao.ContribuicaoService;
 import br.historiaemgrafos.api.contribuicao.Parecer;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.context.event.EventListener;
 import org.springframework.stereotype.Component;
 
@@ -19,6 +21,8 @@ import java.time.Clock;
 @Component
 public class DecisaoAutomatica {
 
+    private static final Logger LOG = LoggerFactory.getLogger(DecisaoAutomatica.class);
+
     private final ConfiguracaoService configuracoes;
     private final ContribuicaoService contribuicoes;
     private final Auditor auditor;
@@ -32,16 +36,25 @@ public class DecisaoAutomatica {
         this.relogio = relogio;
     }
 
+    /* A proposta já foi gravada quando isto roda: uma falha aqui não pode virar 500 (a pessoa
+       reenviaria e duplicaria) nem deixar a contribuição sem parecer. */
     @EventListener
     public void aoPropor(ContribuicaoProposta proposta) {
-        Configuracao configuracao = configuracoes.ler();
-        if (!configuracao.auditoriaAutomatica()) {
-            contribuicoes.salvarParecer(proposta.id(), Parecer.indisponivel(Auditor.DESLIGADA, relogio.instant()));
-        } else if (!configuracoes.reservarAuditoria()) {
-            contribuicoes.salvarParecer(proposta.id(), Parecer.indisponivel(
-                    Auditor.LIMITE_ATINGIDO.formatted(configuracao.limiteDiario()), relogio.instant()));
-        } else {
-            auditor.auditarDepois(proposta.id());
+        String explicacao;
+        try {
+            Configuracao configuracao = configuracoes.ler();
+            if (!configuracao.auditoriaAutomatica()) {
+                explicacao = Auditor.DESLIGADA;
+            } else if (!configuracoes.reservarAuditoria()) {
+                explicacao = Auditor.LIMITE_ATINGIDO.formatted(configuracao.limiteDiario());
+            } else {
+                auditor.auditarDepois(proposta.id());
+                return;
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("Decisão da auditoria de {} falhou: {}", proposta.id(), e.toString());
+            explicacao = Auditor.FALHA_GERAL;
         }
+        contribuicoes.salvarParecer(proposta.id(), Parecer.indisponivel(explicacao, relogio.instant()));
     }
 }
