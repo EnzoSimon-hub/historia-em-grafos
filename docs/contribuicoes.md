@@ -74,8 +74,9 @@ A confiança deixa de ser "acredite no site" e passa a ser **"confira você mesm
    - em criações e edições de entidade, as datas.
 
    Cada afirmação recebe um número (E1, E2…) e leva a referência que o próprio Wikidata traz.
-3. **Julgar:** uma única chamada ao Claude (`claude-opus-5-5`, saída estruturada) com a proposta e a
-   lista de evidências.
+3. **Julgar:** uma única chamada ao Claude (saída estruturada) com a proposta e a lista de evidências.
+   O modelo é o escolhido pelo curador no painel: **Haiku 5.5** (padrão), Sonnet 5.5 ou Opus 5.5. O
+   parecer registra qual modelo julgou.
 4. **Conferir:** o código descarta qualquer evidência citada que ele não buscou. Um parecer
    "confirmado" ou "contradito" sem evidência válida vira "sem dados".
 
@@ -108,9 +109,22 @@ indisponível.
 
 - Credencial do Claude: `ant auth login` (ou a variável `ANTHROPIC_API_KEY`). Ela nunca fica no
   repositório.
-- `auditoria.ativa` (padrão `true`) audita cada contribuição nova em segundo plano. Com `false`, a
-  contribuição chega com o parecer "indisponível" (auditoria desligada), e só o botão "Auditar de novo"
-  do curador consulta a IA.
+- **Painel → Configurações** (só o curador), valendo na hora e guardado no Neo4j (nó
+  `:Configuracao {id: 'geral'}`):
+  - **auditoria automática** ligada ou desligada. Desligada, a contribuição chega com o parecer
+    "indisponível" (auditoria desligada), e só o botão "Auditar de novo" consulta a IA;
+  - **modelo**, com o custo estimado por auditoria (Haiku ~US$ 0,0007, Sonnet ~US$ 0,014, Opus
+    ~US$ 0,028);
+  - **limite diário de auditorias automáticas** (padrão 100, de 1 a 10.000), contado no dia de São
+    Paulo. Passou do limite, a proposta entra com o parecer "limite diário atingido". O limite vale
+    para o sistema inteiro, então criar muitas contas não aumenta o gasto. A vaga é reservada numa
+    única consulta com trava, e duas propostas ao mesmo tempo não furam o teto;
+  - **testar a credencial:** consulta os dados do modelo na Anthropic (sem gastar tokens) e diz se a
+    credencial funciona.
+- `auditoria.ativa` (padrão `true`) agora só define o valor **inicial** da auditoria automática. Depois
+  da primeira leitura, vale o que está no painel.
+- A chave da IA **não** é cadastrada pelo painel: segredo fica no ambiente do servidor, ajuste fica no
+  banco.
 - "Auditar de novo" responde na hora (202) e audita em segundo plano: Wikidata e IA podem levar mais
   que o tempo-limite do navegador. O item mostra "Auditando…" até o parecer novo chegar.
 - As respostas do Wikidata ficam em cache em `api/config/cache-wikidata/` (fora do Git). Um ensaio
@@ -132,6 +146,9 @@ indisponível.
 | POST | `/api/contribuicoes/{id}/recusar` | curador | `{motivo}` obrigatório |
 | POST | `/api/contribuicoes/{id}/auditar` | curador | 202 na hora, sem o parecer antigo; o novo é feito em segundo plano |
 | GET | `/api/historico?usuario=` | curador | registros com antes e depois, mais novos primeiro |
+| GET | `/api/configuracoes` | curador | ajustes da IA, auditorias usadas hoje e a lista de modelos com custo |
+| PUT | `/api/configuracoes` | curador | `{auditoriaAutomatica, modelo, limiteDiario}`; 400 com `erros` por campo |
+| POST | `/api/configuracoes/credencial/teste` | curador | `{estado, mensagem}`; nunca devolve a chave |
 
 As rotas de escrita de sempre aceitam `fonte` e gravam `autor`. Um novato recebe **403**: "Novatos
 enviam mudanças como contribuição, para revisão." Os limites:
@@ -151,13 +168,15 @@ enviam mudanças como contribuição, para revisão." Os limites:
   - os botões Aprovar, Recusar (pede motivo) e Auditar de novo.
 - **Painel → Pessoas** (só o curador): Tornar confiável, Rebaixar e Rebaixar e desfazer tudo, com o
   relatório do que foi desfeito e dos conflitos.
+- **Painel → Configurações** (só o curador): a seção IA auditora (ver 5, Configuração). O parecer na fila
+  mostra "Julgado por …".
 
 ## 8. Como foi testado
 
-- **API:** 169 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
+- **API:** 187 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
   papel, fonte e autor, histórico, fila, desfazer com conflito e auditoria com Wikidata e IA falsos
   (nenhum teste chama a rede).
-- **Cliente:** 224 testes (Vitest + Testing Library). Incluem a jornada completa "cadastrar → propor →
+- **Cliente:** 231 testes (Vitest + Testing Library). Incluem a jornada completa "cadastrar → propor →
   curador aprova e promove → agora publica direto, com fonte e autor".
 - **Postman/Newman:** coleção nova
   [`docs/postman/contribuicoes.postman_collection.json`](postman/contribuicoes.postman_collection.json)

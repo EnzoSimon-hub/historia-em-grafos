@@ -67,7 +67,9 @@ Na coleção, troque as variáveis `usuario` e `senha` pelas do `local.propertie
 para uma fila de revisão, e o curador aprova, recusa, promove a confiável ou desfaz. A IA auditora
 confere cada proposta no Wikidata; ela precisa de uma credencial do Claude no ambiente
 (`ant auth login`, ou a variável `ANTHROPIC_API_KEY`). Sem credencial, a fila funciona normalmente e
-o parecer aparece como "indisponível". Rotas, telas e decisões estão em
+o parecer aparece como "indisponível". Na aba **Configurações** do painel, o curador liga ou desliga
+a auditoria automática, escolhe o modelo (Haiku, Sonnet ou Opus) e define um limite diário de
+auditorias, sem reiniciar a API. Rotas, telas e decisões estão em
 [`docs/contribuicoes.md`](docs/contribuicoes.md); a coleção Postman dessas rotas é
 [`docs/postman/contribuicoes.postman_collection.json`](docs/postman/contribuicoes.postman_collection.json).
 
