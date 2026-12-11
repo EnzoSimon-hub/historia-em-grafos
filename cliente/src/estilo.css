@@ -481,6 +481,11 @@ textarea {
 
 textarea { resize: vertical; min-height: 90px; }
 
+/* Caixas e rádios ao lado do texto (aba Configurações), sem a largura total dos campos. */
+.opcao { display: block; margin-block: var(--e-2); }
+.opcao input,
+.campo label > input[type="checkbox"] { width: auto; margin: 0; padding: 0; }
+
 input:focus,
 select:focus,
 textarea:focus {

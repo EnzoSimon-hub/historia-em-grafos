@@ -17,6 +17,7 @@ import { ListaVazia } from '../componentes/ListaVazia';
 import { ConfirmarExclusao } from '../componentes/ConfirmarExclusao';
 import { FilaDeContribuicoes } from '../componentes/FilaDeContribuicoes';
 import { Pessoas } from '../componentes/Pessoas';
+import { Configuracoes } from '../componentes/Configuracoes';
 
 const PLURAL = { Personagem: 'Personagens', Evento: 'Eventos', Local: 'Locais' };
 const REMOVER = { Personagem: personagens.remover, Evento: eventos.remover, Local: locais.remover };
@@ -38,7 +39,7 @@ export function Painel() {
   const { ehCurador } = useSessao();
   const [parametros, setParametros] = useSearchParams();
   const pedida = parametros.get('aba');
-  /* Fila e Pessoas são só do curador; qualquer outro valor cai no Acervo. */
+  /* Fila, Pessoas e Configurações são só do curador; qualquer outro valor cai no Acervo. */
   const aba = ehCurador && ABAS.some(({ chave }) => chave === pedida) ? pedida : 'acervo';
   const trocarAba = (chave) => setParametros(chave === 'acervo' ? {} : { aba: chave });
 
@@ -57,11 +58,16 @@ export function Painel() {
       {aba === 'acervo' && <AbaAcervo />}
       {aba === 'fila' && <FilaDeContribuicoes />}
       {aba === 'pessoas' && <Pessoas />}
+      {aba === 'configuracoes' && <Configuracoes />}
     </>
   );
 }
 
-const ABAS = [{ chave: 'fila', rotulo: 'Fila de revisão' }, { chave: 'pessoas', rotulo: 'Pessoas' }];
+const ABAS = [
+  { chave: 'fila', rotulo: 'Fila de revisão' },
+  { chave: 'pessoas', rotulo: 'Pessoas' },
+  { chave: 'configuracoes', rotulo: 'Configurações' }
+];
 
 /* A aba de sempre: números, busca e tabela das entidades. */
 function AbaAcervo() {

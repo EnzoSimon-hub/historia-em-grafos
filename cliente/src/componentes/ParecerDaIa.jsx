@@ -9,6 +9,13 @@ const TITULO = {
   INDISPONIVEL: 'Auditoria indisponível'
 };
 
+/* Nome do modelo que julgou; um id fora da lista aparece como veio. */
+const MODELO = {
+  'claude-haiku-5-5': 'Claude Haiku 5.5',
+  'claude-sonnet-5-5': 'Claude Sonnet 5.5',
+  'claude-opus-5-5': 'Claude Opus 5.5'
+};
+
 export function ParecerDaIa({ parecer }) {
   if (!parecer) {
     return <div className="parecer parecer-auditando"><strong>Auditando…</strong></div>;
@@ -17,6 +24,7 @@ export function ParecerDaIa({ parecer }) {
     <div className={`parecer parecer-${parecer.veredito.toLowerCase()}`}>
       <strong>{TITULO[parecer.veredito] ?? parecer.veredito}</strong>
       {parecer.explicacao && <p>{parecer.explicacao}</p>}
+      {parecer.modelo && <small>Julgado por {MODELO[parecer.modelo] ?? parecer.modelo}</small>}
       {parecer.evidencias?.length > 0 && (
         <ul className="evidencias">
           {parecer.evidencias.map((e) => (
