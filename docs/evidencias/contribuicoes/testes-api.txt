@@ -1,30 +1,34 @@
-Suíte da API (JUnit 5 + Testcontainers/Neo4j) — mvnw test, 2026-12-09
+Suíte da API (JUnit 5 + Testcontainers/Neo4j) — mvnw test, 2026-12-11
 
-ApiApplicationTest: Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.25 s -- in br.historiaemgrafos.api.ApiApplicationTest
-auditoria.AuditorTest: Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 7.486 s -- in br.historiaemgrafos.api.auditoria.AuditorTest
-auditoria.ConferirEvidenciasTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.008 s -- in br.historiaemgrafos.api.auditoria.ConferirEvidenciasTest
-carga.CargaInicialTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.255 s -- in br.historiaemgrafos.api.carga.CargaInicialTest
-carga.CargaNoBancoRealTest: Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.304 s -- in br.historiaemgrafos.api.carga.CargaNoBancoRealTest
-contribuicao.ContribuicaoTest: Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 6.548 s -- in br.historiaemgrafos.api.contribuicao.ContribuicaoTest
-erro.TratadorDeErrosTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.013 s -- in br.historiaemgrafos.api.erro.TratadorDeErrosTest
-evento.EventoTest: Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.365 s -- in br.historiaemgrafos.api.evento.EventoTest
-grafo.GrafoTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.603 s -- in br.historiaemgrafos.api.grafo.GrafoTest
-historico.DesfazerTest: Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.988 s -- in br.historiaemgrafos.api.historico.DesfazerTest
-historico.HistoricoTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.472 s -- in br.historiaemgrafos.api.historico.HistoricoTest
-local.LocalTest: Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.060 s -- in br.historiaemgrafos.api.local.LocalTest
-participacao.ParticipacaoTest: Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.035 s -- in br.historiaemgrafos.api.participacao.ParticipacaoTest
-personagem.AlteracaoExclusaoPersonagemTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.087 s -- in br.historiaemgrafos.api.personagem.AlteracaoExclusaoPersonagemTest
-personagem.ConsultaPersonagemTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.804 s -- in br.historiaemgrafos.api.personagem.ConsultaPersonagemTest
-personagem.CriacaoPersonagemTest: Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.060 s -- in br.historiaemgrafos.api.personagem.CriacaoPersonagemTest
-personagem.FonteEAutorTest: Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.694 s -- in br.historiaemgrafos.api.personagem.FonteEAutorTest
+ApiApplicationTest: Tests run: 1, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 21.63 s -- in br.historiaemgrafos.api.ApiApplicationTest
+auditoria.AuditorTest: Tests run: 12, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 9.241 s -- in br.historiaemgrafos.api.auditoria.AuditorTest
+auditoria.ConferirEvidenciasTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in br.historiaemgrafos.api.auditoria.ConferirEvidenciasTest
+auditoria.EstadoDaCredencialTest: Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.600 s -- in br.historiaemgrafos.api.auditoria.EstadoDaCredencialTest
+auditoria.LimiteDiarioTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.568 s -- in br.historiaemgrafos.api.auditoria.LimiteDiarioTest
+auditoria.ModeloDaAuditoriaTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.003 s -- in br.historiaemgrafos.api.auditoria.ModeloDaAuditoriaTest
+carga.CargaInicialTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.164 s -- in br.historiaemgrafos.api.carga.CargaInicialTest
+carga.CargaNoBancoRealTest: Tests run: 3, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.187 s -- in br.historiaemgrafos.api.carga.CargaNoBancoRealTest
+configuracao.ConfiguracaoTest: Tests run: 8, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.288 s -- in br.historiaemgrafos.api.configuracao.ConfiguracaoTest
+contribuicao.ContribuicaoTest: Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 5.479 s -- in br.historiaemgrafos.api.contribuicao.ContribuicaoTest
+erro.TratadorDeErrosTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.009 s -- in br.historiaemgrafos.api.erro.TratadorDeErrosTest
+evento.EventoTest: Tests run: 9, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.909 s -- in br.historiaemgrafos.api.evento.EventoTest
+grafo.GrafoTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.602 s -- in br.historiaemgrafos.api.grafo.GrafoTest
+historico.DesfazerTest: Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.922 s -- in br.historiaemgrafos.api.historico.DesfazerTest
+historico.HistoricoTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.232 s -- in br.historiaemgrafos.api.historico.HistoricoTest
+local.LocalTest: Tests run: 10, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.913 s -- in br.historiaemgrafos.api.local.LocalTest
+participacao.ParticipacaoTest: Tests run: 13, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.740 s -- in br.historiaemgrafos.api.participacao.ParticipacaoTest
+personagem.AlteracaoExclusaoPersonagemTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.918 s -- in br.historiaemgrafos.api.personagem.AlteracaoExclusaoPersonagemTest
+personagem.ConsultaPersonagemTest: Tests run: 7, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.742 s -- in br.historiaemgrafos.api.personagem.ConsultaPersonagemTest
+personagem.CriacaoPersonagemTest: Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 2.914 s -- in br.historiaemgrafos.api.personagem.CriacaoPersonagemTest
+personagem.FonteEAutorTest: Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.787 s -- in br.historiaemgrafos.api.personagem.FonteEAutorTest
 relacao.CatalogoTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.005 s -- in br.historiaemgrafos.api.relacao.CatalogoTest
-relacao.RelacaoTest: Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 4.050 s -- in br.historiaemgrafos.api.relacao.RelacaoTest
-seguranca.ProtecaoDasEscritasTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.319 s -- in br.historiaemgrafos.api.seguranca.ProtecaoDasEscritasTest
-seguranca.ProtecaoPorPapelTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.720 s -- in br.historiaemgrafos.api.seguranca.ProtecaoPorPapelTest
-seguranca.ServicoDeTokensTest: Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.007 s -- in br.historiaemgrafos.api.seguranca.ServicoDeTokensTest
-seguranca.SessaoTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.106 s -- in br.historiaemgrafos.api.seguranca.SessaoTest
-usuario.CadastroTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.147 s -- in br.historiaemgrafos.api.usuario.CadastroTest
+relacao.RelacaoTest: Tests run: 16, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 3.945 s -- in br.historiaemgrafos.api.relacao.RelacaoTest
+seguranca.ProtecaoDasEscritasTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.161 s -- in br.historiaemgrafos.api.seguranca.ProtecaoDasEscritasTest
+seguranca.ProtecaoPorPapelTest: Tests run: 5, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.707 s -- in br.historiaemgrafos.api.seguranca.ProtecaoPorPapelTest
+seguranca.ServicoDeTokensTest: Tests run: 6, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.006 s -- in br.historiaemgrafos.api.seguranca.ServicoDeTokensTest
+seguranca.SessaoTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.309 s -- in br.historiaemgrafos.api.seguranca.SessaoTest
+usuario.CadastroTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.103 s -- in br.historiaemgrafos.api.usuario.CadastroTest
 usuario.GarantirCuradorTest: Tests run: 2, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.002 s -- in br.historiaemgrafos.api.usuario.GarantirCuradorTest
-usuario.PessoasTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.281 s -- in br.historiaemgrafos.api.usuario.PessoasTest
+usuario.PessoasTest: Tests run: 4, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 1.318 s -- in br.historiaemgrafos.api.usuario.PessoasTest
 
-TOTAL: 169 testes, 0 falhas, 0 erros
+TOTAL: 192 testes, 0 falhas, 0 erros

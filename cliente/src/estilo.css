@@ -481,6 +481,21 @@ textarea {
 
 textarea { resize: vertical; min-height: 90px; }
 
+/* Caixa ou rádio ao lado do texto (aba Configurações): sem a largura total nem a
+   altura mínima de toque dos campos, que no celular empurravam o texto para baixo. */
+.opcao {
+  display: flex;
+  align-items: center;
+  gap: var(--e-2);
+  margin-block: var(--e-2);
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 0.95rem;
+  color: var(--text);
+  cursor: pointer;
+}
+.opcao input { flex: none; width: auto; min-height: 0; margin: 0; padding: 0; }
+
 input:focus,
 select:focus,
 textarea:focus {
@@ -1155,6 +1170,11 @@ div.vis-tooltip {
 }
 .aba:hover { color: var(--text); }
 .aba-ativa { color: var(--gold); border-color: var(--border); background: var(--surface); }
+/* No celular as quatro abas do painel não cabem lado a lado: ficam mais justas e quebram linha. */
+@media (max-width: 560px) {
+  .abas { flex-wrap: wrap; gap: var(--e-1); }
+  .aba { padding: var(--e-2) var(--e-3); }
+}
 
 .item-fila {
   background: var(--surface);

@@ -1,16 +1,16 @@
 
  RUN  v5.1.2 C:/Codigos/FACU/Jaderson/historia-em-grafos/cliente
 
-(node:15036) TimeoutNegativeWarning: -98996703 is a negative number.
+(node:43064) TimeoutNegativeWarning: -280507732 is a negative number.
 Timeout duration was set to 1.
 (Use `node --trace-warnings ...` to show where the warning was created)
 
- Test Files  29 passed (29)
-      Tests  224 passed (224)
-   Start at  14:29:47
-   Duration  11.01s (environment 48%, tests 26%, setup 14%, import 10%, transform 2%)
+ Test Files  30 passed (30)
+      Tests  231 passed (231)
+   Start at  16:54:59
+   Duration  10.07s (environment 50%, tests 25%, setup 14%, import 8%, transform 2%)
 
-Environment  jsdom was created 29 times · 61.04s total, 48% of tracked time
+Environment  jsdom was created 30 times · 60.41s total, 50% of tracked time
              create it once per worker with pool: 'vmThreads' (keeps per-file isolation) or isolate: false (shares it across files)
              learn more: https://vitest.dev/guide/improving-performance#test-environments
 

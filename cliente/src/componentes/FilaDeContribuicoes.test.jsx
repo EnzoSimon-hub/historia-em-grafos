@@ -124,4 +124,17 @@ describe('Fila de contribuições — auditar de novo', () => {
     expect(screen.queryByText('A API demorou demais para responder.')).not.toBeInTheDocument();
     expect(posts(falso, '/CON-0001/auditar')).toHaveLength(1);
   });
+
+  it('mostra o modelo que julgou', async () => {
+    api([{ ...RELACAO, parecer: { ...RELACAO.parecer, modelo: 'claude-sonnet-5-5' } }]);
+    renderizarEm('/painel?aba=fila', { curador: true });
+    expect(await screen.findByText('Julgado por Claude Sonnet 5.5')).toBeInTheDocument();
+  });
+
+  it('parecer sem modelo (antigo) não mostra julgado por', async () => {
+    api([RELACAO]);
+    renderizarEm('/painel?aba=fila', { curador: true });
+    expect(await screen.findByText('Confirmado pelo Wikidata')).toBeInTheDocument();
+    expect(screen.queryByText(/Julgado por/)).not.toBeInTheDocument();
+  });
 });

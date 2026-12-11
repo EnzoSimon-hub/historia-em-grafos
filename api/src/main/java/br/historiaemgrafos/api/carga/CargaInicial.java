@@ -52,7 +52,9 @@ public class CargaInicial implements ApplicationRunner {
             "CREATE CONSTRAINT personagem_id IF NOT EXISTS FOR (p:Personagem) REQUIRE p.id IS UNIQUE",
             "CREATE CONSTRAINT evento_id IF NOT EXISTS FOR (e:Evento) REQUIRE e.id IS UNIQUE",
             "CREATE CONSTRAINT local_id IF NOT EXISTS FOR (l:Local) REQUIRE l.id IS UNIQUE",
-            "CREATE CONSTRAINT usuario_login IF NOT EXISTS FOR (u:Usuario) REQUIRE u.login IS UNIQUE");
+            "CREATE CONSTRAINT usuario_login IF NOT EXISTS FOR (u:Usuario) REQUIRE u.login IS UNIQUE",
+            /* Um nó só de configuração: sem isto, dois MERGE simultâneos num banco novo criam dois. */
+            "CREATE CONSTRAINT configuracao_id IF NOT EXISTS FOR (c:Configuracao) REQUIRE c.id IS UNIQUE");
 
     private final PersonagemRepository personagens;
     private final EventoRepository eventos;
