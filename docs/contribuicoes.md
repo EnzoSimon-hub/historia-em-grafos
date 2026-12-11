@@ -173,7 +173,7 @@ enviam mudanças como contribuição, para revisão." Os limites:
 
 ## 8. Como foi testado
 
-- **API:** 187 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
+- **API:** 190 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
   papel, fonte e autor, histórico, fila, desfazer com conflito e auditoria com Wikidata e IA falsos
   (nenhum teste chama a rede).
 - **Cliente:** 231 testes (Vitest + Testing Library). Incluem a jornada completa "cadastrar → propor →

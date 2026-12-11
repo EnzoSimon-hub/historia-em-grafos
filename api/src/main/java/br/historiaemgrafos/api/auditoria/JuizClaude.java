@@ -97,16 +97,30 @@ public class JuizClaude implements Juiz {
         try {
             cliente().models().retrieve(modelo.id());
             return EstadoDaCredencial.FUNCIONANDO;
-        } catch (NoCredentialsException | CredentialResolutionException e) {
-            return EstadoDaCredencial.SEM_CREDENCIAL;
-        } catch (UnauthorizedException | PermissionDeniedException e) {
-            return EstadoDaCredencial.RECUSADA;
-        } catch (NotFoundException e) {
-            return EstadoDaCredencial.MODELO_INDISPONIVEL;
         } catch (RuntimeException e) {
-            LOG.warn("Teste de credencial sem conexão: {}", e.getClass().getSimpleName());
-            return EstadoDaCredencial.SEM_CONEXAO;
+            EstadoDaCredencial estado = estadoDe(e);
+            if (estado == EstadoDaCredencial.SEM_CONEXAO) {
+                LOG.warn("Teste de credencial sem conexão: {}", e.getClass().getSimpleName());
+            }
+            return estado;
         }
+    }
+
+    /** O que a falha da consulta diz sobre a credencial. */
+    static EstadoDaCredencial estadoDe(RuntimeException e) {
+        if (e instanceof NoCredentialsException || e instanceof CredentialResolutionException) {
+            return EstadoDaCredencial.SEM_CREDENCIAL;
+        }
+        /* Sem chave nenhuma, o SDK não acusa a falta: manda a requisição sem cabeçalho de
+           autenticação e a Anthropic responde 401 "x-api-key header is required". */
+        if (e instanceof UnauthorizedException && String.valueOf(e.getMessage()).contains("header is required")) {
+            return EstadoDaCredencial.SEM_CREDENCIAL;
+        }
+        if (e instanceof UnauthorizedException || e instanceof PermissionDeniedException) {
+            return EstadoDaCredencial.RECUSADA;
+        }
+        if (e instanceof NotFoundException) return EstadoDaCredencial.MODELO_INDISPONIVEL;
+        return EstadoDaCredencial.SEM_CONEXAO;
     }
 
     private AnthropicClient cliente() {

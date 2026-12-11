@@ -63,10 +63,10 @@ function IaAuditora({ atual, aoSalvar }) {
       </p>
 
       <div className="campo">
-        <label>
+        <label className="opcao">
           <input type="checkbox" checked={valores.auditoriaAutomatica}
                  onChange={(e) => setValores({ ...valores, auditoriaAutomatica: e.target.checked })} />
-          {' '}Auditoria automática
+          Auditoria automática
         </label>
         {envio.errosDeCampo.auditoriaAutomatica && <small className="erro">{envio.errosDeCampo.auditoriaAutomatica}</small>}
       </div>
@@ -77,7 +77,7 @@ function IaAuditora({ atual, aoSalvar }) {
           <label key={m.id} className="opcao">
             <input type="radio" name="modelo" value={m.id} checked={valores.modelo === m.id}
                    onChange={() => setValores({ ...valores, modelo: m.id })} />
-            {' '}{`${m.nome} — ~US$ ${dolares(m.custoEstimadoUsd)} por auditoria (estimativa)`}
+            {`${m.nome} — ~US$ ${dolares(m.custoEstimadoUsd)} por auditoria (estimativa)`}
           </label>
         ))}
         {envio.errosDeCampo.modelo && <small className="erro">{envio.errosDeCampo.modelo}</small>}
