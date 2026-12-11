@@ -10,9 +10,21 @@ import java.util.Map;
  *
  * @param veredito  CONFIRMADO, CONTRADITO, SEM_DADOS ou INDISPONIVEL
  * @param entidades nome no acervo → id no Wikidata (Q...)
+ * @param modelo    id do modelo que julgou (ex.: claude-haiku-5-5); nulo quando a IA não foi chamada
+ *                  e nos pareceres gravados antes desta informação existir
  */
 public record Parecer(String veredito, String explicacao, List<Evidencia> evidencias,
-                      Map<String, String> entidades, Instant quando) {
+                      Map<String, String> entidades, Instant quando, String modelo) {
+
+    public Parecer(String veredito, String explicacao, List<Evidencia> evidencias, Map<String, String> entidades,
+                   Instant quando) {
+        this(veredito, explicacao, evidencias, entidades, quando, null);
+    }
+
+    /** O mesmo parecer, marcando qual modelo julgou. */
+    public Parecer comModelo(String modelo) {
+        return new Parecer(veredito, explicacao, evidencias, entidades, quando, modelo);
+    }
 
     /** Uma afirmação do Wikidata citada no parecer. */
     public record Evidencia(String id, String afirmacao, String referencia, String url) {

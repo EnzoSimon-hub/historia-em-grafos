@@ -1,6 +1,9 @@
 package br.historiaemgrafos.api.auditoria;
 
 import br.historiaemgrafos.api.TesteDeIntegracao;
+import br.historiaemgrafos.api.configuracao.ConfiguracaoEntrada;
+import br.historiaemgrafos.api.configuracao.ConfiguracaoService;
+import br.historiaemgrafos.api.configuracao.ModeloDaAuditoria;
 import br.historiaemgrafos.api.contribuicao.ContribuicaoService;
 import br.historiaemgrafos.api.contribuicao.Parecer;
 import com.jayway.jsonpath.JsonPath;
@@ -56,10 +59,12 @@ class AuditorTest extends TesteDeIntegracao {
         Julgamento resposta = new Julgamento("CONFIRMADO", "O Wikidata registra Henrique VII como pai.", List.of("E1"));
         RuntimeException falha;
         final List<String> recebidos = new ArrayList<>();
+        final List<ModeloDaAuditoria> modelosRecebidos = new ArrayList<>();
 
         @Override
-        public Julgamento julgar(String contribuicao, List<Afirmacao> evidencias) {
+        public Julgamento julgar(ModeloDaAuditoria modelo, String contribuicao, List<Afirmacao> evidencias) {
             recebidos.add(contribuicao);
+            modelosRecebidos.add(modelo);
             if (falha != null) throw falha;
             return resposta;
         }
@@ -75,12 +80,14 @@ class AuditorTest extends TesteDeIntegracao {
     @Autowired JuizFalso juiz;
     @Autowired Auditor auditor;
     @Autowired ContribuicaoService contribuicoes;
+    @Autowired ConfiguracaoService configuracoes;
 
     @BeforeEach
     void zerarFalsos() {
         wikidata.foraDoAr = false;
         juiz.resposta = new Julgamento("CONFIRMADO", "O Wikidata registra Henrique VII como pai.", List.of("E1"));
         juiz.recebidos.clear();
+        juiz.modelosRecebidos.clear();
         juiz.falha = null;
     }
 
@@ -102,6 +109,41 @@ class AuditorTest extends TesteDeIntegracao {
             .andExpect(jsonPath("$.parecer.entidades['Henrique VIII']").value("Q38370"))
             .andExpect(jsonPath("$.parecer.evidencias[0].afirmacao").value("Henrique VIII — pai — Henrique VII"));
         assertThat(juiz.recebidos).singleElement().asString().contains("PAI_DE").contains("Henrique VII");
+    }
+
+    @Test
+    void oParecerDizQualModeloJulgou() throws Exception {
+        configuracoes.salvar(new ConfiguracaoEntrada(false, "claude-sonnet-5-5", 100), "curador");
+        String id = proporRelacao("pai e filho");
+        auditor.auditar(id);
+        assertThat(juiz.modelosRecebidos).containsExactly(ModeloDaAuditoria.SONNET_5_5);
+        mvc.perform(get("/api/contribuicoes/" + id).with(curador()))
+            .andExpect(jsonPath("$.parecer.modelo").value("claude-sonnet-5-5"));
+    }
+
+    @Test
+    void semDadosAntesDaIaNaoTemModelo() throws Exception {
+        String id = JsonPath.read(mvc.perform(post("/api/contribuicoes").with(novato("ana"))
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"operacao\":\"CRIAR_PERSONAGEM\",\"dados\":{\"nome\":\"Rei Inventado\",\"fonte\":\"X\"}}"))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        auditor.auditar(id);
+        mvc.perform(get("/api/contribuicoes/" + id).with(curador()))
+            .andExpect(jsonPath("$.parecer.veredito").value("SEM_DADOS"))
+            .andExpect(jsonPath("$.parecer.modelo").value(org.hamcrest.Matchers.nullValue()));
+    }
+
+    @Test
+    void parecerAntigoSemModeloContinuaAbrindo() throws Exception {
+        String id = proporRelacao("antigo");
+        neo4j.query("MATCH (c:Contribuicao {id: $id}) SET c.parecer = $json")
+                .bindAll(Map.of("id", id, "json", "{\"veredito\":\"CONFIRMADO\",\"explicacao\":\"x\",\"evidencias\":[],"
+                        + "\"entidades\":{},\"quando\":\"2026-12-01T00:00:00Z\"}"))
+                .run();
+        mvc.perform(get("/api/contribuicoes/" + id).with(curador()))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.parecer.veredito").value("CONFIRMADO"))
+            .andExpect(jsonPath("$.parecer.modelo").value(org.hamcrest.Matchers.nullValue()));
     }
 
     @Test

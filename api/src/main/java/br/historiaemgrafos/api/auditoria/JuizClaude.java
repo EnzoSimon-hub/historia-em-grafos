@@ -1,5 +1,7 @@
 package br.historiaemgrafos.api.auditoria;
 
+import br.historiaemgrafos.api.configuracao.ModeloDaAuditoria;
+
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.models.beta.AnthropicBeta;
@@ -12,13 +14,12 @@ import com.fasterxml.jackson.annotation.JsonPropertyDescription;
 import java.util.List;
 
 /**
- * O juiz de verdade: uma chamada ao Claude (claude-opus-5-5) com saída estruturada.
+ * O juiz de verdade: uma chamada ao Claude (o modelo escolhido no painel) com saída estruturada.
  * O cliente só é criado na primeira auditoria; sem credencial, a chamada falha e o
  * parecer vira INDISPONIVEL — a fila continua funcionando.
  */
 public class JuizClaude implements Juiz {
 
-    static final String MODELO = "claude-opus-5-5";
     static final String RECUSA = "o modelo recusou a auditoria";
 
     static final String INSTRUCOES = """
@@ -46,7 +47,7 @@ public class JuizClaude implements Juiz {
     private volatile AnthropicClient cliente;
 
     @Override
-    public Julgamento julgar(String contribuicao, List<Afirmacao> evidencias) {
+    public Julgamento julgar(ModeloDaAuditoria modelo, String contribuicao, List<Afirmacao> evidencias) {
         StringBuilder lista = new StringBuilder();
         for (int i = 0; i < evidencias.size(); i++) {
             Afirmacao a = evidencias.get(i);
@@ -55,12 +56,15 @@ public class JuizClaude implements Juiz {
             if (a.referencia() != null) lista.append(" (referência: ").append(a.referencia()).append(")");
             lista.append('\n');
         }
-        StructuredMessageCreateParams<Resposta> pedido = com.anthropic.models.beta.messages.MessageCreateParams.builder()
-                .model(MODELO)
+        var construtor = com.anthropic.models.beta.messages.MessageCreateParams.builder()
+                .model(modelo.id())
                 .maxTokens(4000L)
-                .system(INSTRUCOES)
-                .fallbacksDefault()
-                .addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01)
+                .system(INSTRUCOES);
+        /* O Haiku 5.5 recusa o fallback do servidor; Sonnet e Opus caem para outro modelo se recusarem. */
+        if (modelo.aceitaFallback()) {
+            construtor.fallbacksDefault().addBeta(AnthropicBeta.SERVER_SIDE_FALLBACK_2026_07_01);
+        }
+        StructuredMessageCreateParams<Resposta> pedido = construtor
                 .outputConfig(Resposta.class, BetaOutputConfig.Effort.MEDIUM)
                 .addUserMessage("<contribuicao>\n" + contribuicao + "\n</contribuicao>\n\n<evidencias>\n" + lista
                         + "</evidencias>")

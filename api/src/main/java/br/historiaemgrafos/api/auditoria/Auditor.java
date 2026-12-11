@@ -1,5 +1,8 @@
 package br.historiaemgrafos.api.auditoria;
 
+import br.historiaemgrafos.api.configuracao.ConfiguracaoService;
+import br.historiaemgrafos.api.configuracao.ModeloDaAuditoria;
+
 import br.historiaemgrafos.api.contribuicao.Contribuicao;
 import br.historiaemgrafos.api.contribuicao.ContribuicaoService;
 import br.historiaemgrafos.api.contribuicao.Parecer;
@@ -66,9 +69,11 @@ public class Auditor {
     private final LocalService locais;
     private final JsonMapper json;
     private final Clock relogio;
+    private final ConfiguracaoService configuracoes;
 
     public Auditor(ContribuicaoService contribuicoes, FonteWikidata wikidata, Juiz juiz, PersonagemService personagens,
-                   EventoService eventos, LocalService locais, JsonMapper json, Clock relogio) {
+                   EventoService eventos, LocalService locais, JsonMapper json, Clock relogio,
+                   ConfiguracaoService configuracoes) {
         this.contribuicoes = contribuicoes;
         this.wikidata = wikidata;
         this.juiz = juiz;
@@ -77,6 +82,7 @@ public class Auditor {
         this.locais = locais;
         this.json = json;
         this.relogio = relogio;
+        this.configuracoes = configuracoes;
     }
 
     /** Audita em segundo plano (o "Auditar de novo" do curador não espera Wikidata e IA). */
@@ -122,8 +128,9 @@ public class Auditor {
         if (afirmacoes.isEmpty()) {
             return new Parecer("SEM_DADOS", SEM_AFIRMACOES, List.of(), entidades, relogio.instant());
         }
-        Julgamento j = juiz.julgar(emTexto(c, dados, alvos), afirmacoes);
-        return ConferirEvidencias.aplicar(j, afirmacoes, entidades, relogio.instant());
+        ModeloDaAuditoria modelo = configuracoes.modelo();
+        Julgamento j = juiz.julgar(modelo, emTexto(c, dados, alvos), afirmacoes);
+        return ConferirEvidencias.aplicar(j, afirmacoes, entidades, relogio.instant()).comModelo(modelo.id());
     }
 
     /** As entidades envolvidas: a criada/editada, ou as duas pontas da relação (lidas do acervo). */
