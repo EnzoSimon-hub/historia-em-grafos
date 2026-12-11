@@ -18,7 +18,7 @@ import org.springframework.security.web.util.matcher.RequestMatcher;
  * Quem pode fazer o quê (proposta, seção 8 — regra transversal de autorização), nesta ordem:
  *
  *   POST /api/sessao, POST /api/usuarios  → qualquer pessoa (login e cadastro);
- *   rotas do curador (pessoas, histórico,
+ *   rotas do curador (pessoas, histórico, configurações,
  *     aprovar/recusar/auditar contribuições) → só CURADOR;
  *   /api/contribuicoes e /api/contribuicoes/** → qualquer conta logada (cada um vê as suas);
  *   demais GET, HEAD, OPTIONS              → qualquer pessoa (leitura pública);
@@ -40,7 +40,10 @@ public class ConfiguracaoDeSeguranca {
             CAMINHO.matcher(HttpMethod.GET, "/api/historico"),
             CAMINHO.matcher(HttpMethod.POST, "/api/contribuicoes/*/aprovar"),
             CAMINHO.matcher(HttpMethod.POST, "/api/contribuicoes/*/recusar"),
-            CAMINHO.matcher(HttpMethod.POST, "/api/contribuicoes/*/auditar"));
+            CAMINHO.matcher(HttpMethod.POST, "/api/contribuicoes/*/auditar"),
+            CAMINHO.matcher(HttpMethod.GET, "/api/configuracoes"),
+            CAMINHO.matcher(HttpMethod.PUT, "/api/configuracoes"),
+            CAMINHO.matcher(HttpMethod.POST, "/api/configuracoes/credencial/teste"));
 
     static boolean rotaDoCurador(HttpServletRequest requisicao) {
         return DO_CURADOR.matches(requisicao);
