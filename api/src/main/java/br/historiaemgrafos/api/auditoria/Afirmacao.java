@@ -10,4 +10,13 @@ public record Afirmacao(String sujeito, String propriedade, String rotuloProprie
     public String emTexto() {
         return sujeito + " — " + rotuloPropriedade + " — " + valor;
     }
+
+    /** Para a IA: parentesco em frase, porque "A — pai — B" dá para ler nos dois sentidos. */
+    String paraIa() {
+        return switch (propriedade) {
+            case "P22" -> "O pai de " + sujeito + " é " + valor;
+            case "P40" -> valor + " é filho ou filha de " + sujeito;
+            default -> emTexto();
+        };
+    }
 }
