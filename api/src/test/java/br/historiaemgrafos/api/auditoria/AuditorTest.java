@@ -68,6 +68,11 @@ class AuditorTest extends TesteDeIntegracao {
             if (falha != null) throw falha;
             return resposta;
         }
+
+        @Override
+        public EstadoDaCredencial testarCredencial(ModeloDaAuditoria modelo) {
+            return EstadoDaCredencial.FUNCIONANDO;
+        }
     }
 
     @TestConfiguration

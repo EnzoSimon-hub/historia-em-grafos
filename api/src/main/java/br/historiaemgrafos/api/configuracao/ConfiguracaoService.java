@@ -1,5 +1,7 @@
 package br.historiaemgrafos.api.configuracao;
 
+import br.historiaemgrafos.api.auditoria.EstadoDaCredencial;
+import br.historiaemgrafos.api.auditoria.Juiz;
 import br.historiaemgrafos.api.erro.DadosInvalidosException;
 import br.historiaemgrafos.api.erro.ErroDeCampo;
 import org.springframework.beans.factory.annotation.Value;
@@ -24,12 +26,14 @@ public class ConfiguracaoService {
     static final int LIMITE_MAXIMO = 10_000;
 
     private final ConfiguracaoRepository repository;
+    private final Juiz juiz;
     private final Clock relogio;
     private final boolean ativaInicial;
 
-    public ConfiguracaoService(ConfiguracaoRepository repository, Clock relogio,
+    public ConfiguracaoService(ConfiguracaoRepository repository, Juiz juiz, Clock relogio,
                                @Value("${auditoria.ativa:true}") boolean ativaInicial) {
         this.repository = repository;
+        this.juiz = juiz;
         this.relogio = relogio;
         this.ativaInicial = ativaInicial;
     }
@@ -69,6 +73,13 @@ public class ConfiguracaoService {
     /** O modelo configurado; um id que saiu da lista cai no padrão. */
     public ModeloDaAuditoria modelo() {
         return ModeloDaAuditoria.porId(ler().modelo()).orElse(ModeloDaAuditoria.PADRAO);
+    }
+
+    /** Testa a credencial da IA contra o modelo configurado, sem gastar tokens. */
+    public CredencialResposta testarCredencial() {
+        ModeloDaAuditoria modelo = modelo();
+        EstadoDaCredencial estado = juiz.testarCredencial(modelo);
+        return new CredencialResposta(estado.name(), estado.mensagem(modelo));
     }
 
     String hoje() {

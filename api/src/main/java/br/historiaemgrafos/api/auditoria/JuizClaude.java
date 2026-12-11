@@ -4,12 +4,20 @@ import br.historiaemgrafos.api.configuracao.ModeloDaAuditoria;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.errors.CredentialResolutionException;
+import com.anthropic.errors.NoCredentialsException;
+import com.anthropic.errors.NotFoundException;
+import com.anthropic.errors.PermissionDeniedException;
+import com.anthropic.errors.UnauthorizedException;
 import com.anthropic.models.beta.AnthropicBeta;
 import com.anthropic.models.beta.messages.BetaOutputConfig;
 import com.anthropic.models.beta.messages.BetaStopReason;
 import com.anthropic.models.beta.messages.StructuredMessage;
 import com.anthropic.models.beta.messages.StructuredMessageCreateParams;
 import com.fasterxml.jackson.annotation.JsonPropertyDescription;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import java.util.List;
 
@@ -20,6 +28,7 @@ import java.util.List;
  */
 public class JuizClaude implements Juiz {
 
+    private static final Logger LOG = LoggerFactory.getLogger(JuizClaude.class);
     static final String RECUSA = "o modelo recusou a auditoria";
 
     static final String INSTRUCOES = """
@@ -80,6 +89,24 @@ public class JuizClaude implements Juiz {
                 .orElseThrow(() -> new IllegalStateException("resposta da IA sem texto"));
         return new Julgamento(r.veredito() == null ? null : r.veredito().name(), r.explicacao(),
                 r.evidencias() == null ? List.of() : r.evidencias());
+    }
+
+    /** Consulta os dados do modelo na API da Anthropic: a rota de modelos não consome tokens. */
+    @Override
+    public EstadoDaCredencial testarCredencial(ModeloDaAuditoria modelo) {
+        try {
+            cliente().models().retrieve(modelo.id());
+            return EstadoDaCredencial.FUNCIONANDO;
+        } catch (NoCredentialsException | CredentialResolutionException e) {
+            return EstadoDaCredencial.SEM_CREDENCIAL;
+        } catch (UnauthorizedException | PermissionDeniedException e) {
+            return EstadoDaCredencial.RECUSADA;
+        } catch (NotFoundException e) {
+            return EstadoDaCredencial.MODELO_INDISPONIVEL;
+        } catch (RuntimeException e) {
+            LOG.warn("Teste de credencial sem conexão: {}", e.getClass().getSimpleName());
+            return EstadoDaCredencial.SEM_CONEXAO;
+        }
     }
 
     private AnthropicClient cliente() {
