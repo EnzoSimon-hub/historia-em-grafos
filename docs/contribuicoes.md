@@ -76,7 +76,10 @@ A confiança deixa de ser "acredite no site" e passa a ser **"confira você mesm
    Cada afirmação recebe um número (E1, E2…) e leva a referência que o próprio Wikidata traz.
 3. **Julgar:** uma única chamada ao Claude (saída estruturada) com a proposta e a lista de evidências.
    O modelo é o escolhido pelo curador no painel: **Haiku 5.5** (padrão), Sonnet 5.5 ou Opus 5.5. O
-   parecer registra qual modelo julgou.
+   parecer registra qual modelo julgou. Parentesco vai para a IA em frase ("O pai de Eduardo IV é
+   Ricardo"), porque "Eduardo IV — pai — Ricardo" dá para ler nos dois sentidos. A instrução também
+   proíbe completar a explicação com o que não está na lista. Isso não elimina erros de explicação: num
+   teste real, o Haiku citou a evidência errada entre dois homônimos, o pai e o filho de Eduardo IV.
 4. **Conferir:** o código descarta qualquer evidência citada que ele não buscou. Um parecer
    "confirmado" ou "contradito" sem evidência válida vira "sem dados".
 
@@ -173,7 +176,7 @@ enviam mudanças como contribuição, para revisão." Os limites:
 
 ## 8. Como foi testado
 
-- **API:** 192 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
+- **API:** 195 testes (JUnit + Testcontainers com Neo4j de verdade). Cobrem cadastro, permissões por
   papel, fonte e autor, histórico, fila, desfazer com conflito e auditoria com Wikidata e IA falsos
   (nenhum teste chama a rede).
 - **Cliente:** 231 testes (Vitest + Testing Library). Incluem a jornada completa "cadastrar → propor →
