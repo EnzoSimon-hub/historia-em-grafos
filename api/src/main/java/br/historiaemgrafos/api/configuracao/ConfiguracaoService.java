@@ -61,6 +61,11 @@ public class ConfiguracaoService {
         return repository.usadas(ativaInicial, hoje());
     }
 
+    /** Pega uma vaga do limite diário de auditorias automáticas; false quando o limite do dia acabou. */
+    public boolean reservarAuditoria() {
+        return repository.reservar(ativaInicial, hoje());
+    }
+
     /** O modelo configurado; um id que saiu da lista cai no padrão. */
     public ModeloDaAuditoria modelo() {
         return ModeloDaAuditoria.porId(ler().modelo()).orElse(ModeloDaAuditoria.PADRAO);

@@ -62,6 +62,25 @@ public class ConfiguracaoRepository {
                 .bindAll(p).fetchAs(Long.class).one().orElse(0L).intValue();
     }
 
+    /**
+     * Reserva uma auditoria automática no dia, se ainda houver vaga. É uma consulta só: o SET da
+     * trava pega o bloqueio de escrita do nó antes de ler o contador, então duas reservas ao mesmo
+     * tempo nunca leem o mesmo valor. Num dia novo o contador recomeça do zero.
+     */
+    public boolean reservar(boolean ativaInicial, String dia) {
+        Map<String, Object> p = iniciais(ativaInicial);
+        p.put("dia", dia);
+        return neo4j.query(GARANTIR + """
+                        SET c.trava = true
+                        WITH c, CASE WHEN c.auditoriasDia = $dia THEN coalesce(c.auditoriasUsadas, 0) ELSE 0 END AS usadas
+                        WITH c, usadas, usadas < c.limiteDiario AS cabe
+                        SET c.auditoriasDia = $dia,
+                            c.auditoriasUsadas = CASE WHEN cabe THEN usadas + 1 ELSE usadas END
+                        REMOVE c.trava
+                        RETURN cabe""")
+                .bindAll(p).fetchAs(Boolean.class).one().orElse(false);
+    }
+
     private static Map<String, Object> iniciais(boolean ativa) {
         Map<String, Object> p = new HashMap<>();
         p.put("ativa", ativa);

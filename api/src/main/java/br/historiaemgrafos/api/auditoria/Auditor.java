@@ -1,7 +1,6 @@
 package br.historiaemgrafos.api.auditoria;
 
 import br.historiaemgrafos.api.contribuicao.Contribuicao;
-import br.historiaemgrafos.api.contribuicao.ContribuicaoProposta;
 import br.historiaemgrafos.api.contribuicao.ContribuicaoService;
 import br.historiaemgrafos.api.contribuicao.Parecer;
 import br.historiaemgrafos.api.evento.EventoResposta;
@@ -19,8 +18,6 @@ import com.anthropic.errors.ServiceUnavailableException;
 import com.anthropic.errors.UnauthorizedException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Value;
-import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.JsonNode;
@@ -53,6 +50,8 @@ public class Auditor {
     static final String RECUSOU = "A IA não quis avaliar esta contribuição. Revise à mão.";
     static final String DESLIGADA =
             "A auditoria automática está desligada neste servidor. Use “Auditar de novo” para pedir o parecer.";
+    static final String LIMITE_ATINGIDO =
+            "Limite diário de auditorias automáticas atingido (%d). Use “Auditar de novo” se quiser o parecer.";
     static final String FALHA_GERAL = "Não foi possível auditar agora. Tente “Auditar de novo” mais tarde.";
 
     /** Uma entidade do acervo a ser encontrada no Wikidata. */
@@ -67,11 +66,9 @@ public class Auditor {
     private final LocalService locais;
     private final JsonMapper json;
     private final Clock relogio;
-    private final boolean automatica;
 
     public Auditor(ContribuicaoService contribuicoes, FonteWikidata wikidata, Juiz juiz, PersonagemService personagens,
-                   EventoService eventos, LocalService locais, JsonMapper json, Clock relogio,
-                   @Value("${auditoria.ativa:true}") boolean automatica) {
+                   EventoService eventos, LocalService locais, JsonMapper json, Clock relogio) {
         this.contribuicoes = contribuicoes;
         this.wikidata = wikidata;
         this.juiz = juiz;
@@ -80,28 +77,6 @@ public class Auditor {
         this.locais = locais;
         this.json = json;
         this.relogio = relogio;
-        this.automatica = automatica;
-    }
-
-    /** Toda contribuição nova é auditada em segundo plano (desligado com auditoria.ativa=false). */
-    @Async
-    @EventListener
-    public void aoPropor(ContribuicaoProposta proposta) {
-        if (automatica) {
-            auditar(proposta.id());
-        }
-    }
-
-    /**
-     * Com a auditoria automática desligada, a contribuição já nasce com parecer
-     * "indisponível" (na mesma requisição, sem disputar com uma auditoria pedida
-     * depois): sem isso a fila mostraria "Auditando…" para sempre.
-     */
-    @EventListener
-    public void marcarSeDesligada(ContribuicaoProposta proposta) {
-        if (!automatica) {
-            contribuicoes.salvarParecer(proposta.id(), Parecer.indisponivel(DESLIGADA, relogio.instant()));
-        }
     }
 
     /** Audita em segundo plano (o "Auditar de novo" do curador não espera Wikidata e IA). */
