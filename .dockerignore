@@ -1,0 +1,8 @@
+# Só entra no contêiner o que está liberado aqui: segredo novo nunca vai junto por engano.
+*
+!cliente
+cliente/node_modules
+cliente/dist
+!api/pom.xml
+!api/src
+!servidor/acervo-inicial.json
