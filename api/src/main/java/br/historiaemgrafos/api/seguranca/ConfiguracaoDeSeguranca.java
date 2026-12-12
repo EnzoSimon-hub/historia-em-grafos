@@ -43,7 +43,8 @@ public class ConfiguracaoDeSeguranca {
             CAMINHO.matcher(HttpMethod.POST, "/api/contribuicoes/*/auditar"),
             CAMINHO.matcher(HttpMethod.GET, "/api/configuracoes"),
             CAMINHO.matcher(HttpMethod.PUT, "/api/configuracoes"),
-            CAMINHO.matcher(HttpMethod.POST, "/api/configuracoes/credencial/teste"));
+            CAMINHO.matcher(HttpMethod.POST, "/api/configuracoes/credencial/teste"),
+            CAMINHO.matcher(HttpMethod.POST, "/api/apresentacao/reiniciar"));
 
     static boolean rotaDoCurador(HttpServletRequest requisicao) {
         return DO_CURADOR.matches(requisicao);

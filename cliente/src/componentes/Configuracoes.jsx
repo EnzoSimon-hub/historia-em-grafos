@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useSearchParams } from 'react-router';
 import * as configuracoes from '../api/configuracoes';
 import { useRecurso } from '../hooks/useRecurso';
 import { useEnvio } from '../hooks/useEnvio';
@@ -6,6 +7,7 @@ import { useAvisos } from '../contexto/Avisos';
 import { Campo } from './Campo';
 import { Carregando } from './Carregando';
 import { MensagemErro } from './MensagemErro';
+import { ReiniciarApresentacao } from './ReiniciarApresentacao';
 
 /** "0,0007": o custo vem em dólares, com a vírgula brasileira. */
 const dolares = (valor) => valor.toLocaleString('pt-BR', { maximumFractionDigits: 4 });
@@ -18,6 +20,7 @@ const dolares = (valor) => valor.toLocaleString('pt-BR', { maximumFractionDigits
  */
 export function Configuracoes() {
   const { dados, carregando, erro, recarregar } = useRecurso(() => configuracoes.ler(), []);
+  const [parametros] = useSearchParams();
 
   return (
     <section aria-labelledby="titulo-configuracoes">
@@ -25,6 +28,7 @@ export function Configuracoes() {
       {carregando && !dados && <Carregando texto="Carregando configurações…" />}
       {erro && <MensagemErro erro={erro} aoTentarDeNovo={recarregar} />}
       {dados && <IaAuditora key={dados.alteradoEm ?? 'inicial'} atual={dados} aoSalvar={recarregar} />}
+      {parametros.has('ensaio') && <ReiniciarApresentacao aoReiniciar={recarregar} />}
     </section>
   );
 }
