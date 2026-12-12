@@ -42,6 +42,24 @@ const OPCOES = {
 
 const APAGADO = 0.15;
 
+/*
+ * A física não sabe o formato da tela e costuma entregar o desenho em pé. Numa área
+ * larga, trocar x por y deita o desenho e ele cabe bem maior. As distâncias entre os
+ * nós não mudam, então a física continua em equilíbrio.
+ */
+function deitarSeCouber(rede, area) {
+  const posicoes = Object.entries(rede.getPositions());
+  const extensao = (eixo) => {
+    const valores = posicoes.map(([, posicao]) => posicao[eixo]);
+    return Math.max(...valores) - Math.min(...valores);
+  };
+  if (area.clientWidth > area.clientHeight && extensao('y') > extensao('x')) {
+    posicoes.forEach(([id, { x, y }]) => rede.moveNode(id, y, x));
+  }
+  /* Sem o limite maior, a biblioteca nunca passa do tamanho original, mesmo sobrando tela. */
+  rede.fit({ maxZoomLevel: 1.5 });
+}
+
 export function Grafo({ elementos, aoEscolher }) {
   const area = useRef(null);
   /* A função pode mudar a cada render; a referência evita recriar o desenho por isso. */
@@ -52,6 +70,8 @@ export function Grafo({ elementos, aoEscolher }) {
     const nos = new DataSet(elementos.nos);
     const arestas = new DataSet(elementos.arestas);
     const rede = new Network(area.current, { nodes: nos, edges: arestas }, OPCOES);
+
+    rede.once('stabilizationIterationsDone', () => deitarSeCouber(rede, area.current));
 
     /* Destaque: o nó escolhido e os vizinhos acesos, o resto apagado. */
     function acender(escolhido) {

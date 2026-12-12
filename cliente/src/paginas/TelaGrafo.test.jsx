@@ -25,7 +25,8 @@ describe('TelaGrafo', () => {
     await waitFor(() => expect(ultimaInstancia()?.dados.nodes.get()).toHaveLength(7));
     expect(ultimaInstancia().dados.edges.get()).toHaveLength(7);
     expect(screen.getByText('Henrique VII LUTOU_CONTRA → Ricardo III')).toBeInTheDocument();
-    expect(screen.getByText('Clique num nó ou numa aresta para ver os detalhes.')).toBeInTheDocument();
+    /* Sem nada escolhido, o desenho fica com a área toda: não há quadro de detalhes. */
+    expect(screen.queryByRole('complementary', { name: 'Detalhes' })).not.toBeInTheDocument();
   });
 
   it('desmarcar Locais redesenha sem locais e a escolha fica na URL', async () => {
@@ -55,7 +56,7 @@ describe('TelaGrafo', () => {
     expect(within(detalhes()).getByText('Casa Tudor')).toBeInTheDocument();
     expect(within(detalhes()).getByRole('link', { name: 'Abrir ficha' })).toHaveAttribute('href', '/personagens/PER-0001');
     act(() => ultimaInstancia().tocarFundo());
-    expect(within(detalhes()).getByText('Clique num nó ou numa aresta para ver os detalhes.')).toBeInTheDocument();
+    expect(screen.queryByRole('complementary', { name: 'Detalhes' })).not.toBeInTheDocument();
   });
 
   it('tocar numa aresta mostra tipo, pontas e descrição', async () => {
@@ -87,6 +88,26 @@ describe('TelaGrafo', () => {
     act(() => rede.tocarFundo());
     expect(rede.dados.nodes.get('LOC-0002').opacity).toBe(1);
     expect(rede.dados.edges.get('LOC-0001|CONTEM|LOC-0002').color.opacity).toBe(1);
+  });
+
+  it('desenho em pé numa área larga é deitado, para caber maior', async () => {
+    simularFetch({ 'GET /api/grafo': { corpo: GRAFO_DE_TESTE } });
+    await abrir();
+    const rede = ultimaInstancia();
+    rede.posicoes = { 'PER-0001': { x: 10, y: -300 }, 'PER-0003': { x: -20, y: 400 } };
+    rede.acomodar({ largura: 1600, altura: 600 });
+    expect(rede.posicoes).toEqual({ 'PER-0001': { x: -300, y: 10 }, 'PER-0003': { x: 400, y: -20 } });
+    expect(rede.enquadrou).toBe(true);
+  });
+
+  it('no celular, em pé, o desenho fica como está', async () => {
+    simularFetch({ 'GET /api/grafo': { corpo: GRAFO_DE_TESTE } });
+    await abrir();
+    const rede = ultimaInstancia();
+    const emPe = { 'PER-0001': { x: 10, y: -300 }, 'PER-0003': { x: -20, y: 400 } };
+    rede.posicoes = { ...emPe };
+    rede.acomodar({ largura: 390, altura: 600 });
+    expect(rede.posicoes).toEqual(emPe);
   });
 
   it('sair da página destrói o desenho', async () => {

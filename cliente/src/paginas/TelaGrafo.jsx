@@ -22,7 +22,7 @@ const DINASTIAS = ['Casa Tudor', 'Casa York', 'Casa Plantageneta', 'Casa Stuart'
 /*
  * /grafo — o acervo inteiro como rede (proposta 7.3). As espécies ocultas
  * ficam na URL (?ocultar=Local,Evento), como a busca das listas. Tocar num nó
- * ou aresta mostra os detalhes ao lado; a mesma rede aparece em texto abaixo
+ * ou aresta mostra os detalhes num quadro sobre o desenho; a mesma rede aparece em texto abaixo
  * do desenho, para quem não enxerga o canvas.
  */
 export function TelaGrafo() {
@@ -45,18 +45,19 @@ export function TelaGrafo() {
 
   return (
     <>
-      <div className="barra"><h2>Grafo de conexões</h2></div>
-
-      <fieldset className="filtro-grafo">
-        <legend>Mostrar</legend>
-        {ESPECIES.map((especie) => (
-          <label key={especie}>
-            <input type="checkbox" checked={!ocultas.includes(especie)} onChange={() => alternar(especie)} />
-            {' '}{PLURAL[especie]}
-          </label>
-        ))}
-      </fieldset>
-      <Legenda />
+      <div className="grafo-controles">
+        <h2>Grafo de conexões</h2>
+        <fieldset className="filtro-grafo">
+          <legend>Mostrar</legend>
+          {ESPECIES.map((especie) => (
+            <label key={especie}>
+              <input type="checkbox" checked={!ocultas.includes(especie)} onChange={() => alternar(especie)} />
+              {' '}{PLURAL[especie]}
+            </label>
+          ))}
+        </fieldset>
+        <Legenda />
+      </div>
 
       {carregando && !dados && <Carregando texto="Carregando grafo…" />}
       {erro && <MensagemErro erro={erro} aoTentarDeNovo={recarregar} />}
@@ -67,9 +68,11 @@ export function TelaGrafo() {
           {elementos.nos.length > 0
             ? <Grafo elementos={elementos} aoEscolher={setEscolhido} />
             : <p className="grafo-aviso">Nenhuma espécie selecionada.</p>}
-          <aside aria-label="Detalhes" className="grafo-detalhes">
-            <Detalhes escolhido={escolhido} dados={dados} linha={linha} />
-          </aside>
+          {escolhido && (
+            <aside aria-label="Detalhes" className="grafo-detalhes">
+              <Detalhes escolhido={escolhido} dados={dados} linha={linha} />
+            </aside>
+          )}
         </div>
       )}
 
@@ -86,7 +89,7 @@ export function TelaGrafo() {
 }
 
 function Detalhes({ escolhido, dados, linha }) {
-  if (escolhido?.grupo === 'no') {
+  if (escolhido.grupo === 'no') {
     const no = dados.nos.find((n) => n.id === escolhido.dados.id);
     if (!no) return null;
     const atributos = Object.entries(no.atributos ?? {}).filter(([, valor]) => valor !== null && valor !== '');
@@ -103,17 +106,14 @@ function Detalhes({ escolhido, dados, linha }) {
       </div>
     );
   }
-  if (escolhido?.grupo === 'aresta') {
-    return (
-      <div>
-        <span className="etiqueta">Relação</span>
-        <p>{linha(escolhido.dados)}</p>
-        <p><small>{escolhido.dados.descricao ?? 'Sem descrição.'}</small></p>
-        <p><small>{textoDaFonte(escolhido.dados)}</small></p>
-      </div>
-    );
-  }
-  return <p><small>Clique num nó ou numa aresta para ver os detalhes.</small></p>;
+  return (
+    <div>
+      <span className="etiqueta">Relação</span>
+      <p>{linha(escolhido.dados)}</p>
+      <p><small>{escolhido.dados.descricao ?? 'Sem descrição.'}</small></p>
+      <p><small>{textoDaFonte(escolhido.dados)}</small></p>
+    </div>
+  );
 }
 
 function Legenda() {

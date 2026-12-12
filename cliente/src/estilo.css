@@ -1079,14 +1079,29 @@ dialog.dialogo-login .convite-cadastro { margin-top: var(--e-3); font-size: 0.9r
 }
 .filtro-grafo input[type="checkbox"] { width: auto; margin: 0; }
 
-/* Desenho à esquerda, detalhes do item tocado à direita; empilha no celular. */
-.grafo-tela {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 260px;
-  gap: var(--e-4);
-  margin-top: var(--e-3);
+/* Só nesta tela o conteúdo passa da largura de leitura: o desenho aproveita o monitor todo. */
+main:has(.grafo-controles) { max-width: 1800px; padding-top: var(--e-4); }
+
+/* Título, filtro e legenda na mesma linha, para sobrar altura para o desenho. */
+.grafo-controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--e-2) var(--e-4);
 }
+.grafo-controles > * { margin: 0; }
+
+/* O quadro de detalhes flutua sobre o canto do desenho e só existe com algo escolhido. */
+.grafo-tela { position: relative; margin-top: var(--e-3); }
+.grafo-tela .grafo { height: max(420px, calc(100vh - 225px)); }
 .grafo-detalhes {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 260px;
+  max-height: 100%;
+  overflow-y: auto;
   border: 1px solid var(--border);
   border-radius: var(--raio);
   background: var(--surface);
@@ -1111,7 +1126,9 @@ div.vis-tooltip {
 }
 
 @media (max-width: 860px) {
-  .grafo-tela { grid-template-columns: 1fr; }
+  .grafo-tela .grafo { height: 70vh; }
+  /* No celular o quadro taparia o desenho: vai para baixo dele. */
+  .grafo-detalhes { position: static; width: auto; margin-top: var(--e-3); }
 }
 
 /* ── Etapa 08: início e painel ───────────────────────────────────────────── */
